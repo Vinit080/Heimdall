@@ -1,0 +1,52 @@
+version: '3.8'
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: heimdall-backend
+    ports:
+      - "5000:5000"
+    environment:
+      - FLASK_ENV=production
+      # Secret key should ideally be injected securely in production
+      - JWT_SECRET_KEY=heimdall-super-secret-key
+    volumes:
+      # Mount the sqlite DB so it persists across container restarts
+      - ./backend/threatnexus-dev.db:/app/threatnexus-dev.db
+    depends_on:
+      - redis
+    restart: unless-stopped
+
+  celery_worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: heimdall-celery
+    command: celery -A app.celery_worker.celery worker --loglevel=info
+    environment:
+      - FLASK_ENV=production
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/0
+    depends_on:
+      - redis
+    restart: unless-stopped
+
+  redis:
+    image: redis:alpine
+    container_name: heimdall-redis
+    ports:
+      - "6379:6379"
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: heimdall-frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
