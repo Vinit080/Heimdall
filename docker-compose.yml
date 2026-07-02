@@ -12,11 +12,22 @@ services:
       - FLASK_ENV=production
       # Secret key should ideally be injected securely in production
       - JWT_SECRET_KEY=heimdall-super-secret-key
-    volumes:
-      # Mount the sqlite DB so it persists across container restarts
-      - ./backend/threatnexus-dev.db:/app/threatnexus-dev.db
+      - DATABASE_URL=postgresql://heimdall:heimdall_password@db:5432/heimdall
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
     depends_on:
+      - db
       - redis
+    restart: unless-stopped
+
+  db:
+    image: postgres:15-alpine
+    container_name: heimdall-db
+    environment:
+      POSTGRES_USER: heimdall
+      POSTGRES_PASSWORD: heimdall_password
+      POSTGRES_DB: heimdall
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
     restart: unless-stopped
 
   celery_worker:
@@ -29,7 +40,10 @@ services:
       - FLASK_ENV=production
       - CELERY_BROKER_URL=redis://redis:6379/0
       - CELERY_RESULT_BACKEND=redis://redis:6379/0
+      - DATABASE_URL=postgresql://heimdall:heimdall_password@db:5432/heimdall
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
     depends_on:
+      - db
       - redis
     restart: unless-stopped
 
@@ -50,3 +64,6 @@ services:
     depends_on:
       - backend
     restart: unless-stopped
+
+volumes:
+  postgres_data:

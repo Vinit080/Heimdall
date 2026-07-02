@@ -1,12 +1,57 @@
 from app import celery
 import re
 import time
+import os
+import json
+from openai import OpenAI
 
 @celery.task(bind=True)
 def analyze_phishing_task(self, email_text):
     """Celery background task for AI/LLM analysis of a phishing email."""
-    # Simulate processing delay for AI
-    time.sleep(5) # Increased to 5s to show background processing in UI
+    
+    api_key = os.getenv("OPENAI_API_KEY")
+    
+    # If the API key is valid, use the real LLM
+    if api_key and api_key != "sk-proj-your-api-key-here" and not api_key.startswith("${"):
+        try:
+            client = OpenAI(api_key=api_key)
+            
+            prompt = f"""
+            You are an expert Security Operations Center (SOC) Analyst and Threat Intelligence AI.
+            Analyze the following email text for phishing indicators. 
+            Return a JSON object strictly matching this schema:
+            {{
+                "threat_level": "Safe" | "Suspicious" | "Malicious",
+                "confidence": <integer between 0 and 100>,
+                "analysis_summary": "<detailed explanation of findings>",
+                "extracted_iocs": [
+                    {{"indicator": "<ip, url, or hash>", "type": "IP" | "URL" | "Domain" | "Hash"}}
+                ]
+            }}
+            
+            Email Text:
+            {email_text}
+            """
+            
+            response = client.chat.completions.create(
+                model="gpt-4o-mini",
+                response_format={ "type": "json_object" },
+                messages=[
+                    {"role": "system", "content": "You are a cybersecurity JSON API."},
+                    {"role": "user", "content": prompt}
+                ]
+            )
+            
+            result = json.loads(response.choices[0].message.content)
+            return result
+        except Exception as e:
+            # Fallback to heuristics if OpenAI fails (e.g. quota limit)
+            print(f"OpenAI API failed: {e}")
+            pass
+
+    # --- FALLBACK: Heuristic Engine (Mock AI) ---
+    # Simulate processing delay
+    time.sleep(2)
     
     threat_level = 'Safe'
     confidence = 90
@@ -15,7 +60,6 @@ def analyze_phishing_task(self, email_text):
     
     email_lower = email_text.lower()
     
-    # Simple regex for IPs and URLs
     ips = re.findall(r'\b(?:[0-9]{1,3}\.){3}[0-9]{1,3}\b', email_text)
     urls = re.findall(r'http[s]?://(?:[a-zA-Z]|[0-9]|[$-_@.&+]|[!*\(\),]|(?:%[0-9a-fA-F][0-9a-fA-F]))+', email_text)
     
@@ -24,7 +68,6 @@ def analyze_phishing_task(self, email_text):
     for url in urls:
         extracted_iocs.append({"indicator": url, "type": "URL"})
         
-    # Check for urgency/phishing keywords
     phishing_keywords = ['urgent', 'immediate action required', 'account suspended', 'verify your account', 'password reset', 'invoice', 'payment']
     found_keywords = [kw for kw in phishing_keywords if kw in email_lower]
     
@@ -52,6 +95,6 @@ def analyze_phishing_task(self, email_text):
     return {
         "threat_level": threat_level,
         "confidence": confidence,
-        "analysis_summary": analysis_summary,
+        "analysis_summary": analysis_summary + " (Analysis generated via Heuristic Fallback Engine due to missing OpenAI API Key.)",
         "extracted_iocs": extracted_iocs
     }

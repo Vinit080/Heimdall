@@ -19,7 +19,10 @@ class TestingConfig(Config):
     WTF_CSRF_ENABLED = False
 
 class ProductionConfig(Config):
-    SQLALCHEMY_DATABASE_URI = os.environ.get('DATABASE_URL') or 'sqlite:///' + os.path.join(basedir, 'threatnexus.db')
+    db_url = os.environ.get('DATABASE_URL') or 'sqlite:///' + os.path.join(basedir, 'threatnexus.db')
+    if db_url.startswith("postgres://"):
+        db_url = db_url.replace("postgres://", "postgresql://", 1)
+    SQLALCHEMY_DATABASE_URI = db_url
 
 config = {
     'development': DevelopmentConfig,
