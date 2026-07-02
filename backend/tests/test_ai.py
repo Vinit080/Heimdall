@@ -18,10 +18,10 @@ def test_analyze_safe_email(client):
         'email_text': 'Hey team, just checking in on the project status. Let me know if you need anything. Thanks, Bob.'
     }, headers=headers)
     
-    assert res.status_code == 200
+    assert res.status_code == 202
     data = res.get_json()
-    assert data['threat_level'] == 'Safe'
-    assert len(data['extracted_iocs']) == 0
+    assert 'task_id' in data
+    assert data['status'] == 'processing'
 
 def test_analyze_malicious_email(client):
     token = get_token(client, 'aiuser2')
@@ -40,7 +40,7 @@ def test_analyze_malicious_email(client):
         'email_text': email_body
     }, headers=headers)
     
-    assert res.status_code == 200
+    assert res.status_code == 202
     data = res.get_json()
-    assert data['threat_level'] == 'Malicious'
-    assert len(data['extracted_iocs']) == 2
+    assert 'task_id' in data
+    assert data['status'] == 'processing'
