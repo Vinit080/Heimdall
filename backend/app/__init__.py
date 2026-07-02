@@ -54,12 +54,6 @@ def create_app(config_name='default'):
     from app.api import bp as api_bp
     app.register_blueprint(api_bp, url_prefix='/api')
 
-    from app.api.intel import bp as intel_bp
-    app.register_blueprint(intel_bp, url_prefix='/api')
-    
-    from app.api.ai import bp as ai_bp
-    app.register_blueprint(ai_bp, url_prefix='/api')
-
     # Register Middleware
     from app.middleware import register_middleware
     register_middleware(app)
