@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="./docs/assets/trace.svg" alt="Animated Cyber Trace" />
+  <img src="./docs/assets/trace.svg" alt="Animated Shield Trace" />
 
   <h1>🛡️ Heimdall</h1>
   <p><strong>Enterprise-Grade Cyber Threat Intelligence & SOC Platform</strong></p>
