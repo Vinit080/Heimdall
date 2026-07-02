@@ -9,7 +9,7 @@ def main():
     app = create_app(os.getenv('FLASK_CONFIG') or 'default')
     
     # Setup socketio for emitting via redis message queue
-    redis_url = os.getenv('CELERY_BROKER_URL', 'redis://localhost:6379/0')
+    redis_url = os.getenv('CELERY_BROKER_URL') or os.getenv('REDIS_URL', 'redis://redis:6379/0')
     socketio = SocketIO(message_queue=redis_url)
     
     broker_url = os.getenv("KAFKA_BROKER_URL", "localhost:9092")

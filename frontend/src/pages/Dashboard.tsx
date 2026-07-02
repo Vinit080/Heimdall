@@ -20,7 +20,10 @@ export default function Dashboard() {
   }, [activity]);
 
   useEffect(() => {
-    const socket: Socket = io(import.meta.env.VITE_API_BASE_URL?.replace('/api', '') || 'http://localhost:5000');
+    // Use relative URL - Nginx proxies /socket.io/ to the backend in production.
+    // In local dev, VITE_SOCKET_URL can be set to http://localhost:5000
+    const socketUrl = import.meta.env.VITE_SOCKET_URL || window.location.origin;
+    const socket: Socket = io(socketUrl, { path: '/socket.io/' });
     
     socket.on('connect', () => {
       console.log('Connected to WebSocket telemetry stream');

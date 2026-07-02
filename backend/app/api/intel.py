@@ -2,7 +2,7 @@ from flask import jsonify
 from flask_jwt_extended import jwt_required
 from app.api import bp
 import random
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 import redis
 import json
@@ -123,19 +123,20 @@ import uuid
 @jwt_required()
 def export_stix():
     """Exports active IOCs in STIX 2.1 JSON format for Enterprise Firewalls & SIEMs."""
-    from app.models.ioc import IOC
-    iocs = IOC.query.all()
+    from app.models.ioc import IoC
+    iocs = IoC.query.all()
     
     stix_objects = []
     
     # Create the required STIX Identity object representing Heimdall
     heimdall_identity_id = f"identity--{uuid.uuid4()}"
+    now_utc = datetime.now(timezone.utc).isoformat()
     identity = {
         "type": "identity",
         "spec_version": "2.1",
         "id": heimdall_identity_id,
-        "created": datetime.utcnow().isoformat() + "Z",
-        "modified": datetime.utcnow().isoformat() + "Z",
+        "created": now_utc,
+        "modified": now_utc,
         "name": "Heimdall Enterprise SOC",
         "identity_class": "system"
     }
@@ -147,13 +148,13 @@ def export_stix():
         # Map Heimdall IOC types to STIX pattern syntax
         pattern = ""
         if ioc.type == "IP":
-            pattern = f"[ipv4-addr:value = '{ioc.value}']"
+            pattern = f"[ipv4-addr:value = '{ioc.indicator}']"
         elif ioc.type == "Domain":
-            pattern = f"[domain-name:value = '{ioc.value}']"
+            pattern = f"[domain-name:value = '{ioc.indicator}']"
         elif ioc.type == "Hash":
-            pattern = f"[file:hashes.'SHA-256' = '{ioc.value}']"
+            pattern = f"[file:hashes.'SHA-256' = '{ioc.indicator}']"
         elif ioc.type == "URL":
-            pattern = f"[url:value = '{ioc.value}']"
+            pattern = f"[url:value = '{ioc.indicator}']"
         else:
             continue # Skip unsupported types
             

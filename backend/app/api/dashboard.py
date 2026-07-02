@@ -2,7 +2,7 @@ from flask import jsonify
 from flask_jwt_extended import jwt_required
 from app.api import bp
 import random
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 @bp.route('/dashboard/stats', methods=['GET'])
 @jwt_required()
@@ -21,7 +21,7 @@ def get_dashboard_stats():
 @jwt_required()
 def get_dashboard_activity():
     # Mock data for Phase 3
-    now = datetime.utcnow()
+    now = datetime.now(timezone.utc)
     activities = [
         {
             "id": i,

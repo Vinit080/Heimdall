@@ -8,9 +8,9 @@ services:
       - "5000:5000"
     environment:
       - FLASK_ENV=production
-      # Secret key should ideally be injected securely in production
-      - JWT_SECRET_KEY=heimdall-super-secret-key
-      - DATABASE_URL=postgresql://heimdall:heimdall_password@db:5432/heimdall
+      - FLASK_CONFIG=production
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY}
+      - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
       - OPENAI_API_KEY=${OPENAI_API_KEY}
     depends_on:
       - db
@@ -21,9 +21,9 @@ services:
     image: postgres:15-alpine
     container_name: heimdall-db
     environment:
-      POSTGRES_USER: heimdall
-      POSTGRES_PASSWORD: heimdall_password
-      POSTGRES_DB: heimdall
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     restart: unless-stopped
@@ -36,9 +36,10 @@ services:
     command: celery -A app.celery_worker.celery worker --loglevel=info
     environment:
       - FLASK_ENV=production
+      - FLASK_CONFIG=production
       - CELERY_BROKER_URL=redis://redis:6379/0
       - CELERY_RESULT_BACKEND=redis://redis:6379/0
-      - DATABASE_URL=postgresql://heimdall:heimdall_password@db:5432/heimdall
+      - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
       - OPENAI_API_KEY=${OPENAI_API_KEY}
     depends_on:
       - db
@@ -73,8 +74,10 @@ services:
     command: python run_consumer.py
     environment:
       - FLASK_ENV=production
-      - DATABASE_URL=postgresql://heimdall:heimdall_password@db:5432/heimdall
+      - FLASK_CONFIG=production
+      - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
       - KAFKA_BROKER_URL=kafka:9092
+      - CELERY_BROKER_URL=redis://redis:6379/0
     depends_on:
       - db
       - kafka
@@ -110,5 +113,30 @@ services:
       - backend
     restart: unless-stopped
 
+  cowrie:
+    image: cowrie/cowrie:latest
+    container_name: heimdall-cowrie
+    ports:
+      - "2222:2222"
+    volumes:
+      - cowrie_var:/cowrie/cowrie-git/var
+    restart: unless-stopped
+
+  cowrie_forwarder:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: heimdall-cowrie-forwarder
+    command: python /app/scripts/cowrie_forwarder.py
+    environment:
+      - KAFKA_BROKER_URL=kafka:9092
+    volumes:
+      - cowrie_var:/cowrie_var:ro
+    depends_on:
+      - kafka
+      - cowrie
+    restart: unless-stopped
+
 volumes:
   postgres_data:
+  cowrie_var:

@@ -3,7 +3,7 @@ from flask_jwt_extended import jwt_required
 from app.api import bp
 import random
 import uuid
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 # Mock data pools for generation
 COUNTRIES = ['RU', 'CN', 'KP', 'IR', 'US', 'BR', 'IN', 'DE', 'NL', 'VN']
@@ -20,7 +20,7 @@ def get_honeypot_events():
     events = []
     # Generate 10-20 recent events
     num_events = random.randint(10, 20)
-    now = datetime.now()
+    now = datetime.now(timezone.utc)
     
     for i in range(num_events):
         # Time distribution over the last 60 seconds
