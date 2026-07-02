@@ -4,10 +4,45 @@ import { ActivityFeed } from '@/components/dashboard/ActivityFeed';
 import { ThreatChart } from '@/components/dashboard/ThreatChart';
 import { CountriesChart } from '@/components/dashboard/CountriesChart';
 import { ShieldAlert, ShieldCheck, Activity, Globe, Loader2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { io, Socket } from 'socket.io-client';
 
 export default function Dashboard() {
   const { data: stats, isLoading: statsLoading, isError: statsError } = useDashboardStats();
   const { data: activity, isLoading: activityLoading, isError: activityError } = useDashboardActivity();
+  
+  const [liveActivities, setLiveActivities] = useState<any[]>([]);
+
+  useEffect(() => {
+    if (activity?.activities) {
+      setLiveActivities(activity.activities);
+    }
+  }, [activity]);
+
+  useEffect(() => {
+    const socket: Socket = io(import.meta.env.VITE_API_BASE_URL?.replace('/api', '') || 'http://localhost:5000');
+    
+    socket.on('connect', () => {
+      console.log('Connected to WebSocket telemetry stream');
+    });
+
+    socket.on('new_threat_log', (log) => {
+      console.log('Received live threat log:', log);
+      // Map Kafka log to Activity schema
+      const newActivity = {
+        id: Math.random().toString(),
+        type: 'alert',
+        title: `${log.threat_type} detected`,
+        description: `Source IP: ${log.source_ip} -> Port: ${log.destination_port}`,
+        time: 'Just now'
+      };
+      setLiveActivities((prev) => [newActivity, ...prev].slice(0, 10)); // Keep top 10
+    });
+
+    return () => {
+      socket.disconnect();
+    };
+  }, []);
 
   if (statsLoading || activityLoading) {
     return (
@@ -76,7 +111,7 @@ export default function Dashboard() {
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-6">
         <ThreatChart data={activity.chartData} />
         <CountriesChart data={activity.countriesData} />
-        <ActivityFeed activities={activity.activities} />
+        <ActivityFeed activities={liveActivities} />
       </div>
     </div>
   );

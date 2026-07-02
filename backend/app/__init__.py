@@ -7,12 +7,14 @@ from flask_cors import CORS
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 from celery import Celery
+from flask_socketio import SocketIO
 
 db = SQLAlchemy()
 jwt = JWTManager()
 bcrypt = Bcrypt()
 limiter = Limiter(key_func=get_remote_address)
 celery = Celery(__name__, broker='redis://localhost:6379/0', backend='redis://localhost:6379/0')
+socketio = SocketIO()
 
 def create_app(config_name='default'):
     app = Flask(__name__)
@@ -30,6 +32,9 @@ def create_app(config_name='default'):
     bcrypt.init_app(app)
     CORS(app, resources={r"/api/*": {"origins": "*"}}) # Allow CORS for frontend
     limiter.init_app(app)
+    
+    # Initialize SocketIO with Redis message queue to support external emitters (Celery, Kafka Consumers)
+    socketio.init_app(app, cors_allowed_origins="*", message_queue=redis_url, async_mode='gevent')
 
     # Global Error Handlers
     @app.errorhandler(404)
@@ -48,5 +53,15 @@ def create_app(config_name='default'):
     # Register Blueprints
     from app.api import bp as api_bp
     app.register_blueprint(api_bp, url_prefix='/api')
+
+    from app.api.intel import bp as intel_bp
+    app.register_blueprint(intel_bp, url_prefix='/api')
+    
+    from app.api.ai import bp as ai_bp
+    app.register_blueprint(ai_bp, url_prefix='/api')
+
+    # Register Middleware
+    from app.middleware import register_middleware
+    register_middleware(app)
 
     return app
