@@ -21,7 +21,7 @@ def test_analyze_safe_email(client):
     assert res.status_code == 202
     data = res.get_json()
     assert 'task_id' in data
-    assert data['status'] == 'processing'
+    assert data['message'] == 'Analysis started'
 
 def test_analyze_malicious_email(client):
     token = get_token(client, 'aiuser2')
@@ -43,4 +43,4 @@ def test_analyze_malicious_email(client):
     assert res.status_code == 202
     data = res.get_json()
     assert 'task_id' in data
-    assert data['status'] == 'processing'
+    assert data['message'] == 'Analysis started'
