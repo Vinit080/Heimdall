@@ -20,7 +20,7 @@ services:
       - key: JWT_SECRET_KEY
         generateValue: true
       - key: ENCRYPTION_KEY
-        value: sixkO4UjV5Fz_O_5X01n2vYmB87J4tE0WjBf9F4h8E0=
+        value: tr6jDbYQUzN-uOndcw6TLHR25Sa8rh-3CJhkDiXiib0=
       - key: EDR_AGENT_KEY
         generateValue: true
       - key: CORS_ORIGINS
