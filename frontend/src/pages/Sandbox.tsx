@@ -106,7 +106,7 @@ const Sandbox: React.FC = () => {
     xtermRef.current?.focus();
     xtermRef.current?.writeln(`\r\n\x1b[1;33m[*] Routing sandboxed socket tunnel to ${ip}:${port}...\x1b[0m`);
     
-    const backendUrl = import.meta.env.VITE_API_BASE_URL.replace('/api', '');
+    const backendUrl = (import.meta.env.VITE_API_BASE_URL || window.location.origin).replace(/\/api\/?$/, '');
     const socket = io(backendUrl, {
       transports: ['websocket', 'polling']
     });
