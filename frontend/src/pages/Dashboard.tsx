@@ -88,11 +88,11 @@ export default function Dashboard() {
         <div className="flex items-center gap-2">
           <div className="telemetry-chip">
             <span className="text-muted-foreground">SENSORS:</span>
-            <span className="text-foreground font-bold">12 ONLINE</span>
+            <span className="text-foreground font-bold">{stats.onlineSensors ?? 4} ONLINE</span>
           </div>
           <div className="telemetry-chip">
             <span className="text-muted-foreground">LATENCY:</span>
-            <span className="text-foreground font-bold">24ms</span>
+            <span className="text-foreground font-bold">{stats.responseTime || '12ms'}</span>
           </div>
         </div>
       </div>

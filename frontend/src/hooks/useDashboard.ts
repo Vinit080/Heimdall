@@ -5,6 +5,7 @@ export interface DashboardStats {
   threatScore: number;
   todaysIncidents: number;
   maliciousIps: number;
+  onlineSensors?: number;
   apiStatus: string;
   responseTime: string;
 }
