@@ -15,6 +15,7 @@ import Sandbox from '@/pages/Sandbox'
 import AttackGraph from '@/pages/intelligence/AttackGraph'
 import Login from '@/pages/auth/Login'
 import Register from '@/pages/auth/Register'
+import HelpdeskPortal from '@/pages/support/HelpdeskPortal'
 import ProtectedRoute from '@/components/ProtectedRoute'
 import ApiKeys from '@/pages/settings/ApiKeys'
 import AdminPanel from '@/pages/settings/AdminPanel'
@@ -22,17 +23,26 @@ import Integrations from '@/pages/settings/Integrations'
 
 const queryClient = new QueryClient()
 
+const isSupportSubdomain =
+  typeof window !== 'undefined' &&
+  (window.location.hostname.startsWith('support.') ||
+    window.location.search.includes('domain=support'));
+
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <Routes>
+          <Route path="/support" element={<HelpdeskPortal />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
-          
-          <Route element={<ProtectedRoute />}>
-            <Route path="/" element={<MainLayout />}>
-              <Route index element={<Navigate to="/dashboard" replace />} />
+
+          {isSupportSubdomain ? (
+            <Route path="*" element={<HelpdeskPortal />} />
+          ) : (
+            <Route element={<ProtectedRoute />}>
+              <Route path="/" element={<MainLayout />}>
+                <Route index element={<Navigate to="/dashboard" replace />} />
               <Route path="dashboard" element={<Dashboard />} />
               <Route path="cases" element={<CasesList />} />
               <Route path="cases/:id" element={<CaseDetail />} />
@@ -50,6 +60,7 @@ function App() {
               <Route path="settings/admin" element={<AdminPanel />} />
             </Route>
           </Route>
+          )}
         </Routes>
       </BrowserRouter>
     </QueryClientProvider>

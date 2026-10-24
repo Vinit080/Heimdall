@@ -17,3 +17,4 @@ from app.api import integrations
 from app.api import edr
 from app.api import attack_graph
 from app.api import ai
+from app.api import support
