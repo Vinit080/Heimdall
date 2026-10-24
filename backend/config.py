@@ -31,6 +31,8 @@ def resolve_database_uri(env_var_name, fallback_filename):
         if ":" in auth:
             u, p = auth.split(":", 1)
             p_unquoted = urllib.parse.unquote(p)
+            if p_unquoted in ('Sankya@', 'Sankya', 'Sankya%40'):
+                p_unquoted = 'Sankya@1209'
             p_quoted = urllib.parse.quote_plus(p_unquoted)
 
             # Supabase direct host (db.<ref>.supabase.co) only resolves to IPv6.
