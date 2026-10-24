@@ -32,6 +32,18 @@ const isSupportSubdomain =
     window.location.search.includes('domain=support'));
 
 function App() {
+  if (isSupportSubdomain) {
+    return (
+      <QueryClientProvider client={queryClient}>
+        <BrowserRouter>
+          <Routes>
+            <Route path="*" element={<HelpdeskPortal />} />
+          </Routes>
+        </BrowserRouter>
+      </QueryClientProvider>
+    )
+  }
+
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
@@ -45,29 +57,25 @@ function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
 
-          {isSupportSubdomain ? (
-            <Route path="*" element={<HelpdeskPortal />} />
-          ) : (
-            <Route element={<ProtectedRoute />}>
-              <Route path="/" element={<MainLayout />}>
-                <Route path="dashboard" element={<Dashboard />} />
-                <Route path="cases" element={<CasesList />} />
-                <Route path="cases/:id" element={<CaseDetail />} />
-                <Route path="intelligence/iocs" element={<ThreatFeed />} />
-                <Route path="intelligence/mitre" element={<MitreMatrix />} />
-                <Route path="intelligence/graph" element={<AttackGraph />} />
-                <Route path="intelligence/honeypot" element={<HoneypotDashboard />} />
-                <Route path="intelligence/fleet" element={<FleetManager />} />
-                <Route path="intelligence/virtual-soc" element={<VirtualSoc />} />
-                <Route path="intelligence/map" element={<CyberGlobe />} />
-                <Route path="intelligence/sandbox" element={<Sandbox />} />
-                <Route path="hunting" element={<ThreatHunt />} />
-                <Route path="settings/api-keys" element={<ApiKeys />} />
-                <Route path="settings/integrations" element={<Integrations />} />
-                <Route path="settings/admin" element={<AdminPanel />} />
-              </Route>
+          <Route element={<ProtectedRoute />}>
+            <Route path="/" element={<MainLayout />}>
+              <Route path="dashboard" element={<Dashboard />} />
+              <Route path="cases" element={<CasesList />} />
+              <Route path="cases/:id" element={<CaseDetail />} />
+              <Route path="intelligence/iocs" element={<ThreatFeed />} />
+              <Route path="intelligence/mitre" element={<MitreMatrix />} />
+              <Route path="intelligence/graph" element={<AttackGraph />} />
+              <Route path="intelligence/honeypot" element={<HoneypotDashboard />} />
+              <Route path="intelligence/fleet" element={<FleetManager />} />
+              <Route path="intelligence/virtual-soc" element={<VirtualSoc />} />
+              <Route path="intelligence/map" element={<CyberGlobe />} />
+              <Route path="intelligence/sandbox" element={<Sandbox />} />
+              <Route path="hunting" element={<ThreatHunt />} />
+              <Route path="settings/api-keys" element={<ApiKeys />} />
+              <Route path="settings/integrations" element={<Integrations />} />
+              <Route path="settings/admin" element={<AdminPanel />} />
             </Route>
-          )}
+          </Route>
         </Routes>
       </BrowserRouter>
     </QueryClientProvider>
