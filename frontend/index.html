@@ -25,6 +25,13 @@
 
     <meta name="theme-color" content="#030712" />
 
+    <!-- Progressive Web App (PWA) Manifest & Mobile OS Directives -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Heimdall Defense" />
+
     <!-- Schema.org Structured Data (JSON-LD) for Search Engine Rich Cards & Knowledge Graph -->
     <script type="application/ld+json">
     {
@@ -124,6 +131,13 @@
   <body class="bg-[#030712] text-slate-100">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
+    <script>
+      if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('/sw.js').catch(() => {});
+        });
+      }
+    </script>
   </body>
 </html>
 

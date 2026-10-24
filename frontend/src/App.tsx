@@ -17,6 +17,8 @@ import Login from '@/pages/auth/Login'
 import Register from '@/pages/auth/Register'
 import HelpdeskPortal from '@/pages/support/HelpdeskPortal'
 import LandingPage from '@/pages/landing/LandingPage'
+import IocLookupPage from '@/pages/tools/IocLookupPage'
+import LiveDemoPage from '@/pages/demo/LiveDemoPage'
 import ProtectedRoute from '@/components/ProtectedRoute'
 import ApiKeys from '@/pages/settings/ApiKeys'
 import AdminPanel from '@/pages/settings/AdminPanel'
@@ -36,6 +38,9 @@ function App() {
         <Routes>
           <Route path="/" element={<LandingPage />} />
           <Route path="/overview" element={<LandingPage />} />
+          <Route path="/demo" element={<LiveDemoPage />} />
+          <Route path="/preview" element={<LiveDemoPage />} />
+          <Route path="/tools/ioc-lookup" element={<IocLookupPage />} />
           <Route path="/support" element={<HelpdeskPortal />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />

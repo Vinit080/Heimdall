@@ -1,0 +1,41 @@
+{
+  "name": "Heimdall Cyber Defense",
+  "short_name": "Heimdall",
+  "description": "Enterprise Autonomous Cyber Defense & SOC Intelligence Platform",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#030712",
+  "theme_color": "#030712",
+  "categories": ["security", "business", "utilities"],
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "SOC Dashboard",
+      "url": "/dashboard",
+      "description": "Open live threat monitoring dashboard"
+    },
+    {
+      "name": "IOC Threat Lookup",
+      "url": "/tools/ioc-lookup",
+      "description": "Public observable search tool"
+    },
+    {
+      "name": "Live Evaluation Demo",
+      "url": "/demo",
+      "description": "Interactive SOC containment sandbox"
+    },
+    {
+      "name": "24/7 Security Helpdesk",
+      "url": "/support",
+      "description": "Incident ticketing and knowledge base"
+    }
+  ]
+}

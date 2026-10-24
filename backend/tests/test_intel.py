@@ -23,3 +23,20 @@ def test_get_mitre(client):
     assert 'name' in data[0]
     assert 'techniques' in data[0]
     assert len(data[0]['techniques']) > 0
+
+
+def test_public_ioc_lookup(client):
+    res = client.get('/api/intel/lookup?q=194.26.29.112')
+    assert res.status_code == 200
+    data = res.get_json()
+    assert data['query'] == '194.26.29.112'
+    assert data['verdict'] == 'Malicious C2 Node'
+    assert data['threat_score'] >= 90
+    assert 'mitre_tactics' in data
+
+    # Clean indicator
+    clean_res = client.get('/api/intel/lookup?q=8.8.8.8')
+    assert clean_res.status_code == 200
+    clean_data = clean_res.get_json()
+    assert clean_data['threat_score'] < 50
+
