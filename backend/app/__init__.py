@@ -144,6 +144,17 @@ def create_app(config_name='default'):
     from app.api import bp as api_bp
     app.register_blueprint(api_bp, url_prefix='/api')
 
+    # Root Health & Discovery Endpoint for Load Balancers & Direct Probes
+    @app.route('/', methods=['GET', 'HEAD'])
+    def root_index():
+        return jsonify({
+            "service": "Heimdall Cyber Defense API Engine",
+            "status": "ok",
+            "health": "/api/health",
+            "documentation": "https://www.heimdall.bond",
+            "support": "https://support.heimdall.bond"
+        }), 200
+
     # Initialize Logger
     from app.utils.logger import setup_logger
     setup_logger(app)
