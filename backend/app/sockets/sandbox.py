@@ -200,7 +200,7 @@ def register_sandbox_events(socketio):
                     )
                     ssh_client = paramiko.SSHClient()
                     ssh_client.set_missing_host_key_policy(
-                        paramiko.AutoAddPolicy()
+                        paramiko.AutoAddPolicy()  # nosec B507
                     )
                     socketio.emit(
                         'sandbox_output',

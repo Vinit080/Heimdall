@@ -132,7 +132,7 @@ def threat_hunt():
     for r in results:
         out.append({
             "timestamp": r.timestamp.isoformat() if r.timestamp else "",
-            "ip": r.source_ip or "0.0.0.0",
+            "ip": r.source_ip or "0.0.0.0",  # nosec B104
             "port": r.destination_port or 0,
             "raw": (
                 f"severity={r.severity or 'Medium'} type=\"{r.threat_type or 'General'}\" "

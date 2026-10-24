@@ -100,7 +100,7 @@ def upload_virus_to_honeypot():
     
     content = file.read()
     file_size = len(content)
-    md5_hash = hashlib.md5(content).hexdigest()
+    md5_hash = hashlib.md5(content, usedforsecurity=False).hexdigest()
     sha256_hash = hashlib.sha256(content).hexdigest()
     
     # ==========================================
