@@ -1,0 +1,10 @@
+# Heimdall Defense Platform - RFC 9116 Security Policy
+# Canonical Location: https://www.heimdall.bond/.well-known/security.txt
+
+Contact: mailto:support@heimdall.bond
+Expires: 2027-10-25T00:00:00.000Z
+Preferred-Languages: en
+Canonical: https://www.heimdall.bond/.well-known/security.txt
+Policy: https://www.heimdall.bond/security
+Acknowledgments: https://www.heimdall.bond/security
+Hiring: https://www.heimdall.bond/

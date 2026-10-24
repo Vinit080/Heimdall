@@ -19,6 +19,11 @@ import HelpdeskPortal from '@/pages/support/HelpdeskPortal'
 import LandingPage from '@/pages/landing/LandingPage'
 import IocLookupPage from '@/pages/tools/IocLookupPage'
 import LiveDemoPage from '@/pages/demo/LiveDemoPage'
+import TermsPage from '@/pages/legal/TermsPage'
+import PrivacyPage from '@/pages/legal/PrivacyPage'
+import DataUsagePage from '@/pages/legal/DataUsagePage'
+import SecurityDisclosurePage from '@/pages/legal/SecurityDisclosurePage'
+import CookieConsentBanner from '@/components/common/CookieConsentBanner'
 import ProtectedRoute from '@/components/ProtectedRoute'
 import ApiKeys from '@/pages/settings/ApiKeys'
 import AdminPanel from '@/pages/settings/AdminPanel'
@@ -39,6 +44,7 @@ function App() {
           <Routes>
             <Route path="*" element={<HelpdeskPortal />} />
           </Routes>
+          <CookieConsentBanner />
         </BrowserRouter>
       </QueryClientProvider>
     )
@@ -54,6 +60,10 @@ function App() {
           <Route path="/preview" element={<LiveDemoPage />} />
           <Route path="/tools/ioc-lookup" element={<IocLookupPage />} />
           <Route path="/support" element={<HelpdeskPortal />} />
+          <Route path="/terms" element={<TermsPage />} />
+          <Route path="/privacy" element={<PrivacyPage />} />
+          <Route path="/data-usage" element={<DataUsagePage />} />
+          <Route path="/security" element={<SecurityDisclosurePage />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
 
@@ -77,6 +87,7 @@ function App() {
             </Route>
           </Route>
         </Routes>
+        <CookieConsentBanner />
       </BrowserRouter>
     </QueryClientProvider>
   )

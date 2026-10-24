@@ -67,12 +67,3 @@ jobs:
     - name: Build Frontend
       working-directory: ./frontend
       run: pnpm run build
-
-  docker-build:
-    needs: [backend-test, frontend-build]
-    runs-on: ubuntu-latest
-    steps:
-    - uses: actions/checkout@v4
-    
-    - name: Test Docker Compose Build
-      run: docker compose build

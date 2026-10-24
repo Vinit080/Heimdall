@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import api from '@/services/api';
+import { openCookiePreferences } from '@/components/common/CookieConsentBanner';
 
 // Simulated Real-time Threat Stream
 const INITIAL_THREAT_EVENTS = [
@@ -706,29 +707,51 @@ export default function LandingPage() {
 
       {/* Footer (Matches MainLayout command rail footer) */}
       <footer className="border-t border-border/80 bg-white/70 dark:bg-[#070b12]/80 text-muted-foreground text-[11px] font-mono py-8">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <div className="w-5 h-5 flex items-center justify-center bg-slate-900 dark:bg-white text-white dark:text-black rounded-sm shadow-sm">
-              <Shield className="w-3 h-3 fill-current" />
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
+          <div className="flex flex-col md:flex-row items-center justify-between gap-4">
+            <div className="flex items-center gap-2">
+              <div className="w-5 h-5 flex items-center justify-center bg-slate-900 dark:bg-white text-white dark:text-black rounded-sm shadow-sm">
+                <Shield className="w-3 h-3 fill-current" />
+              </div>
+              <span className="font-bold text-foreground font-code text-xs">HEIMDALL DEFENSE PLATFORM</span>
+              <span className="text-border">|</span>
+              <span>AEROSPACE SOC NODE-ALPHA</span>
             </div>
-            <span className="font-bold text-foreground font-code text-xs">HEIMDALL DEFENSE PLATFORM</span>
-            <span className="text-border">|</span>
-            <span>AEROSPACE SOC NODE-ALPHA</span>
+
+            <div className="flex flex-wrap items-center gap-5">
+              <a href="https://support.heimdall.bond" className="hover:text-foreground transition-colors uppercase">Helpdesk</a>
+              <Link to="/demo" className="hover:text-foreground transition-colors uppercase">Sandbox Demo</Link>
+              <Link to="/tools/ioc-lookup" className="hover:text-foreground transition-colors uppercase">IOC Lookup</Link>
+              <Link to="/sitemap.xml" className="hover:text-foreground transition-colors uppercase">Sitemap</Link>
+              <a href="https://api.heimdall.bond/api/health" target="_blank" rel="noreferrer" className="hover:text-foreground transition-colors uppercase flex items-center gap-1">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block" />
+                API Status
+              </a>
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-5">
-            <a href="https://support.heimdall.bond" className="hover:text-foreground transition-colors uppercase">Helpdesk</a>
-            <Link to="/demo" className="hover:text-foreground transition-colors uppercase">Sandbox Demo</Link>
-            <Link to="/tools/ioc-lookup" className="hover:text-foreground transition-colors uppercase">IOC Lookup</Link>
-            <Link to="/sitemap.xml" className="hover:text-foreground transition-colors uppercase">Sitemap</Link>
-            <a href="https://api.heimdall.bond/api/health" target="_blank" rel="noreferrer" className="hover:text-foreground transition-colors uppercase flex items-center gap-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block" />
-              API Status
-            </a>
-          </div>
+          <div className="border-t border-border/40 pt-4 flex flex-col md:flex-row items-center justify-between gap-4 text-[10px]">
+            <div className="flex flex-wrap items-center gap-4">
+              <Link to="/terms" className="hover:text-foreground transition-colors uppercase">Terms &amp; Conditions</Link>
+              <span>•</span>
+              <Link to="/privacy" className="hover:text-foreground transition-colors uppercase">Privacy Policy</Link>
+              <span>•</span>
+              <Link to="/data-usage" className="hover:text-foreground transition-colors uppercase">Data Usage</Link>
+              <span>•</span>
+              <Link to="/security" className="hover:text-foreground transition-colors uppercase">Security &amp; Sub-processors</Link>
+              <span>•</span>
+              <button
+                type="button"
+                onClick={openCookiePreferences}
+                className="hover:text-foreground transition-colors uppercase cursor-pointer"
+              >
+                Cookie Preferences
+              </button>
+            </div>
 
-          <div>
-            &copy; 2026 Heimdall Defense. All rights reserved.
+            <div>
+              &copy; 2026 Heimdall Defense. All rights reserved.
+            </div>
           </div>
         </div>
       </footer>
