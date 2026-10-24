@@ -155,6 +155,21 @@ def create_app(config_name='default'):
             "support": "https://support.heimdall.bond"
         }), 200
 
+    # Clean Favicon handler to eliminate 404 log noise
+    @app.route('/favicon.ico', methods=['GET', 'HEAD'])
+    def favicon():
+        return ('', 204)
+
+    # Active Deception Barrier against automated vulnerability recon bots
+    @app.route('/.env', methods=['GET', 'POST', 'HEAD'])
+    @app.route('/.git', methods=['GET', 'POST', 'HEAD'])
+    @app.route('/config.js', methods=['GET', 'POST', 'HEAD'])
+    def block_recon_probes():
+        return jsonify({
+            "error": "Access Denied: Recon probe intercepted by Heimdall Perimeter",
+            "status": 403
+        }), 403
+
     # Initialize Logger
     from app.utils.logger import setup_logger
     setup_logger(app)
