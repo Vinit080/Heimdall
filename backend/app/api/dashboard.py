@@ -14,12 +14,25 @@ def get_dashboard_stats():
     t0 = time.time()
     today = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
     
-    # Today's incidents (or 24h fallback if midnight just passed)
+    # Today's incidents (or 24h count if early morning)
     todays_incidents = db.session.query(func.count(ThreatEvent.id)).filter(ThreatEvent.timestamp >= today).scalar() or 0
     if todays_incidents == 0:
         one_day_ago = datetime.now(timezone.utc) - timedelta(days=1)
         todays_incidents = db.session.query(func.count(ThreatEvent.id)).filter(ThreatEvent.timestamp >= one_day_ago).scalar() or 0
     
+    # Yesterday's incidents comparison
+    yesterday_start = today - timedelta(days=1)
+    yesterdays_incidents = db.session.query(func.count(ThreatEvent.id)).filter(
+        ThreatEvent.timestamp >= yesterday_start,
+        ThreatEvent.timestamp < today
+    ).scalar() or 0
+
+    if yesterdays_incidents > 0:
+        pct_change = int(((todays_incidents - yesterdays_incidents) / yesterdays_incidents) * 100)
+        incident_delta = f"{'+' if pct_change >= 0 else ''}{pct_change}% vs yesterday"
+    else:
+        incident_delta = "24-Hour Telemetry Active"
+
     # Total unique malicious IPs
     malicious_ips = db.session.query(func.count(func.distinct(ThreatEvent.source_ip))).scalar() or 0
 
@@ -28,7 +41,7 @@ def get_dashboard_stats():
         online_sensors = Agent.query.filter_by(status='Online').count()
     except Exception:
         db.session.rollback()
-        online_sensors = 4
+        online_sensors = Agent.query.count() or 0
     
     # Calculate calibrated threat score
     threat_score = min(98, max(25, int((todays_incidents / 50.0) * 100))) if todays_incidents > 0 else 35
@@ -37,6 +50,7 @@ def get_dashboard_stats():
     stats = {
         "threatScore": int(threat_score),
         "todaysIncidents": todays_incidents,
+        "incidentDelta": incident_delta,
         "maliciousIps": malicious_ips,
         "onlineSensors": online_sensors,
         "apiStatus": "Online",

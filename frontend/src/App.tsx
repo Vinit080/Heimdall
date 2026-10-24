@@ -24,6 +24,7 @@ import PrivacyPage from '@/pages/legal/PrivacyPage'
 import DataUsagePage from '@/pages/legal/DataUsagePage'
 import SecurityDisclosurePage from '@/pages/legal/SecurityDisclosurePage'
 import UserAgreementPage from '@/pages/legal/UserAgreementPage'
+import NotFoundPage from '@/pages/NotFoundPage'
 import CookieConsentBanner from '@/components/common/CookieConsentBanner'
 import ProtectedRoute from '@/components/ProtectedRoute'
 import ApiKeys from '@/pages/settings/ApiKeys'
@@ -89,6 +90,9 @@ function App() {
               <Route path="settings/admin" element={<AdminPanel />} />
             </Route>
           </Route>
+
+          {/* Catch-all Aerospace 404 Not Found */}
+          <Route path="*" element={<NotFoundPage />} />
         </Routes>
         <CookieConsentBanner />
       </BrowserRouter>

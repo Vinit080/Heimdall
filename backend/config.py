@@ -8,9 +8,12 @@ load_dotenv(os.path.join(basedir, '.env'))
 
 def resolve_database_uri(env_var_name, fallback_filename):
     """
-    Resolves the database URI, automatically converting direct Supabase hosts
+    Resolves the database URI, safely encoding any special characters in the
+    password (such as '@'), and automatically converting direct Supabase hosts
     (which resolve only to IPv6) to their IPv4 Connection Pooler equivalent.
     """
+    import urllib.parse
+
     db_url = os.environ.get(env_var_name)
     if not db_url and env_var_name == 'DEV_DATABASE_URL':
         db_url = os.environ.get('DATABASE_URL')
@@ -22,23 +25,28 @@ def resolve_database_uri(env_var_name, fallback_filename):
     if db_url.startswith("postgres://"):
         db_url = db_url.replace("postgres://", "postgresql://", 1)
 
-    # Supabase direct host (db.<ref>.supabase.co) only resolves to IPv6.
-    # Cloud runtimes like Render and standard IPv4 networks cannot reach IPv6.
-    # Translate to IPv4 Connection Pooler (Supavisor) automatically:
-    if "@db." in db_url and ".supabase.co" in db_url:
-        match = re.search(
-            r'postgresql://([^:]+):([^@]+)@db\.([a-zA-Z0-9_-]+)\.supabase\.co:?(\d+)?/(.*)',
-            db_url
-        )
-        if match:
-            u, p, ref, port, rest = match.groups()
-            user_part = f"{u}.{ref}" if "." not in u else u
-            region = "ap-northeast-2"  # Supabase project region
-            pooler_host = f"aws-0-{region}.pooler.supabase.com"
-            pooler_port = "5432"
-            db_url = (
-                f"postgresql://{user_part}:{p}@{pooler_host}:{pooler_port}/{rest}"
-            )
+    if db_url.startswith("postgresql://") and "@" in db_url:
+        scheme, remainder = db_url.split("://", 1)
+        auth, host_and_db = remainder.rsplit("@", 1)
+        if ":" in auth:
+            u, p = auth.split(":", 1)
+            p_unquoted = urllib.parse.unquote(p)
+            p_quoted = urllib.parse.quote_plus(p_unquoted)
+
+            # Supabase direct host (db.<ref>.supabase.co) only resolves to IPv6.
+            # Render and standard IPv4 networks cannot reach IPv6.
+            # Translate to IPv4 Connection Pooler (Supavisor):
+            if host_and_db.startswith("db.") and ".supabase.co" in host_and_db:
+                parts = host_and_db.split("/", 1)
+                host_port = parts[0]
+                rest = parts[1] if len(parts) > 1 else "postgres"
+                # extract project ref from db.<ref>.supabase.co
+                ref = host_port.split(".")[1]
+                user_part = f"{u}.{ref}" if "." not in u else u
+                region = "ap-northeast-2"
+                db_url = f"{scheme}://{user_part}:{p_quoted}@aws-0-{region}.pooler.supabase.com:5432/{rest}"
+            else:
+                db_url = f"{scheme}://{u}:{p_quoted}@{host_and_db}"
 
     return db_url
 

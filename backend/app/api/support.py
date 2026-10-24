@@ -18,15 +18,15 @@ def get_support_status():
         online_agents = Agent.query.filter_by(status='Online').count()
     except Exception:
         db.session.rollback()
-        online_agents = 4
+        online_agents = 0
 
     try:
         total_cases = Case.query.count()
         resolved_cases = Case.query.filter_by(status='Resolved').count()
     except Exception:
         db.session.rollback()
-        total_cases = 153
-        resolved_cases = 149
+        total_cases = 0
+        resolved_cases = 0
     
     return jsonify({
         "status": "Operational",
@@ -39,6 +39,7 @@ def get_support_status():
         "support_hours": "24/7/365 Global SecOps Monitoring",
         "last_checked": datetime.now(timezone.utc).isoformat() + 'Z'
     }), 200
+
 
 
 @bp.route('/support/tickets', methods=['POST'])

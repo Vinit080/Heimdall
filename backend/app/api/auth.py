@@ -51,21 +51,21 @@ SUPPORT_EMAILS = {
 
 
 @bp.route('/auth/register', methods=['POST'])
-@limiter.limit("10 per minute")
+@limiter.limit("20 per minute")
 def register():
-    data = request.get_json()
-    username = data.get('username')
-    email = data.get('email')
-    password = data.get('password')
+    data = request.get_json() or {}
+    username = (data.get('username') or '').strip()
+    email = (data.get('email') or '').strip()
+    password = data.get('password') or ''
     
     if not username or not email or not password:
-        return jsonify({"message": "Missing required fields"}), 400
+        return jsonify({"message": "All fields are required"}), 400
         
-    if User.query.filter_by(username=username).first() or User.query.filter_by(email=email).first():
-        return jsonify({"message": "Username or email already exists"}), 400
+    if User.query.filter((User.username.ilike(username)) | (User.email.ilike(email))).first():
+        return jsonify({"message": "Operator handle or email is already registered"}), 400
         
     is_first_user = User.query.count() == 0
-    clean_email = (email or '').strip().lower()
+    clean_email = email.lower()
     is_support_user = clean_email in {e.lower() for e in SUPPORT_EMAILS}
 
     if is_first_user:
@@ -88,15 +88,20 @@ def register():
     return jsonify({"message": "User registered successfully", "role": role}), 201
 
 @bp.route('/auth/login', methods=['POST'])
-@limiter.limit("5 per minute")
+@limiter.limit("20 per minute")
 def login():
-    data = request.get_json()
-    username = data.get('username')
-    password = data.get('password')
+    data = request.get_json() or {}
+    identifier = (data.get('username') or '').strip()
+    password = data.get('password') or ''
     
-    user = User.query.filter_by(username=username).first()
+    if not identifier or not password:
+        return jsonify({"message": "Credentials required"}), 400
+
+    user = User.query.filter(
+        (User.username.ilike(identifier)) | (User.email.ilike(identifier))
+    ).first()
     if not user or not bcrypt.check_password_hash(user.password_hash, password):
-        return jsonify({"message": "Invalid credentials"}), 401
+        return jsonify({"message": "Invalid operator credentials"}), 401
 
     if not check_ip_allowlist(user, request.remote_addr):
         current_app.logger.warning(f"Login denied by IP Allowlist for user_id={user.id} from {request.remote_addr}")

@@ -4,6 +4,7 @@ import api from '@/services/api';
 export interface DashboardStats {
   threatScore: number;
   todaysIncidents: number;
+  incidentDelta?: string;
   maliciousIps: number;
   onlineSensors?: number;
   apiStatus: string;

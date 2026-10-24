@@ -288,3 +288,35 @@ def public_ioc_lookup():
         "last_updated": datetime.now(timezone.utc).isoformat() + 'Z'
     }), 200
 
+
+@bp.route('/intel/live-feed', methods=['GET'])
+@limiter.limit("60 per minute")
+def get_live_threat_feed():
+    """Public real-time threat feed streamed directly from database telemetry."""
+    from app.models.threat_event import ThreatEvent
+    try:
+        events = ThreatEvent.query.order_by(ThreatEvent.timestamp.desc()).limit(10).all()
+        out = []
+        for evt in events:
+            dest_port = evt.destination_port or 443
+            mitre_tactic = (
+                "T1190 Exploit Public-Facing App" if dest_port in [22, 80, 443, 3389, 8080]
+                else "T1071.001 Web Protocols" if dest_port == 443
+                else "T1046 Network Service Scanning"
+            )
+            out.append({
+                "id": evt.id,
+                "time": evt.timestamp.strftime("%H:%M:%S UTC") if evt.timestamp else "Live UTC",
+                "type": (evt.threat_type or "ANOMALOUS TRAFFIC").upper(),
+                "target": f"srv-perimeter-port-{dest_port}",
+                "ip": evt.source_ip,
+                "mitre": mitre_tactic,
+                "severity": (evt.severity or "HIGH").upper(),
+                "action": "AUTO-BLOCKED" if evt.severity == "Critical" else "LOGGED & QUARANTINED"
+            })
+        return jsonify(out), 200
+    except Exception as e:
+        db.session.rollback()
+        return jsonify([]), 200
+
+

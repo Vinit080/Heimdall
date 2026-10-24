@@ -20,20 +20,6 @@ import { useAuthStore } from '@/store/authStore';
 import api from '@/services/api';
 import { openCookiePreferences } from '@/components/common/CookieConsentBanner';
 
-// Simulated Real-time Threat Stream
-const INITIAL_THREAT_EVENTS = [
-  { id: 1, time: '14:22:01 UTC', type: 'C2 BEACONING', target: 'srv-prod-auth-02', ip: '194.26.29.112', mitre: 'T1071.001', severity: 'CRITICAL', action: 'AUTO-ISOLATED (180ms)' },
-  { id: 2, time: '14:21:48 UTC', type: 'BRUTE FORCE SPRAY', target: 'vpn-gateway-ap', ip: '45.142.122.9', mitre: 'T1110.003', severity: 'HIGH', action: 'IP QUARANTINED' },
-  { id: 3, time: '14:21:12 UTC', type: 'KERBEROASTING ATTEMPT', target: 'dc01.corp.internal', ip: '10.240.12.88', mitre: 'T1558.003', severity: 'CRITICAL', action: 'TICKET REVOKED' },
-  { id: 4, time: '14:20:55 UTC', type: 'POWERSHELL IN-MEMORY DLL', target: 'ws-fin-891', ip: '185.220.101.5', mitre: 'T1059.001', severity: 'HIGH', action: 'PROCESS KILLED' },
-  { id: 5, time: '14:20:10 UTC', type: 'HONEYPOT TRAP PROBE', target: 'honey-ssh-fra', ip: '89.248.165.73', mitre: 'T1046', severity: 'MEDIUM', action: 'FINGERPRINTED' },
-];
-
-const PRELOADED_IOCS: Record<string, { verdict: string; score: number; family: string; mitre: string; country: string }> = {
-  '194.26.29.112': { verdict: 'MALICIOUS C2 NODE', score: 98, family: 'Cobalt Strike 4.9', mitre: 'T1071 (Web Protocols)', country: 'Netherlands' },
-  '45.142.122.9': { verdict: 'ACTIVE SCANNER CLUSTER', score: 92, family: 'Mirai / SSH Brute Force', mitre: 'T1110 (Password Spraying)', country: 'Russia' },
-};
-
 const FOUNDING_ENGINEERS = [
   {
     name: 'Vinit Chakane',
@@ -73,16 +59,16 @@ export default function LandingPage() {
   const navigate = useNavigate();
   const { isAuthenticated, user } = useAuthStore();
   const [activeTab, setActiveTab] = useState<'stream' | 'mitre' | 'graph' | 'honeypot'>('stream');
-  const [threatEvents, setThreatEvents] = useState(INITIAL_THREAT_EVENTS);
+  const [threatEvents, setThreatEvents] = useState<any[]>([]);
   const [iocInput, setIocInput] = useState('194.26.29.112');
-  const [iocResult, setIocResult] = useState<typeof PRELOADED_IOCS[string] | null>(PRELOADED_IOCS['194.26.29.112']);
+  const [iocResult, setIocResult] = useState<{ verdict: string; score: number; family: string; mitre: string; country: string } | null>(null);
   const [isScanning, setIsScanning] = useState(false);
   const [expandedFaq, setExpandedFaq] = useState<number | null>(0);
 
   // Live Dynamic Platform Telemetry
   const [liveStats, setLiveStats] = useState({
     onlineSensors: 4,
-    totalCases: 153,
+    totalCases: 3,
     status: 'Operational'
   });
 
@@ -91,8 +77,8 @@ export default function LandingPage() {
       .then((res) => {
         if (res.data) {
           setLiveStats({
-            onlineSensors: res.data.online_sensors ?? 4,
-            totalCases: res.data.total_incidents_handled ?? 153,
+            onlineSensors: res.data.online_sensors ?? 0,
+            totalCases: res.data.total_incidents_handled ?? 0,
             status: res.data.status ?? 'Operational'
           });
         }
@@ -112,71 +98,93 @@ export default function LandingPage() {
     return () => clearInterval(interval);
   }, []);
 
-  // Live Threat Event Stream Simulator
+  // Live Threat Event Stream from Real Database Telemetry & SocketIO
   useEffect(() => {
-    const interval = setInterval(() => {
-      const freshTypes = [
-        { type: 'SHADOW COPY DELETION', mitre: 'T1490', severity: 'CRITICAL', action: 'VSS RESTORED' },
-        { type: 'TOKEN IMPERSONATION', mitre: 'T1134', severity: 'HIGH', action: 'SESSION TERMINATED' },
-        { type: 'DNS TUNNELING EXFIL', mitre: 'T1071.004', severity: 'CRITICAL', action: 'FIREWALL NULL-ROUTED' },
-        { type: 'LLMNR POISONING', mitre: 'T1557.001', severity: 'HIGH', action: 'NETBIOS DROPPED' },
-      ];
-      const randomThreat = freshTypes[Math.floor(Math.random() * freshTypes.length)];
-      const randomOctet = Math.floor(Math.random() * 250) + 1;
-      const now = new Date();
-      const timeStr = now.toUTCString().slice(17, 25) + ' UTC';
-      const newEvent = {
-        id: Date.now(),
-        time: timeStr,
-        type: randomThreat.type,
-        target: `srv-cloud-0${Math.floor(Math.random() * 9) + 1}`,
-        ip: `185.${randomOctet}.${Math.floor(Math.random() * 200)}.${Math.floor(Math.random() * 250)}`,
-        mitre: randomThreat.mitre,
-        severity: randomThreat.severity,
-        action: randomThreat.action,
-      };
+    // 1. Initial hydration from live database telemetry
+    api.get('/intel/live-feed')
+      .then((res) => {
+        if (Array.isArray(res.data) && res.data.length > 0) {
+          setThreatEvents(res.data);
+        }
+      })
+      .catch(() => {});
 
-      setThreatEvents((prev) => [newEvent, ...prev.slice(0, 4)]);
-    }, 4500);
+    // 2. Real-time interception via WebSockets
+    let socket: any;
+    import('socket.io-client').then(({ io }) => {
+      const socketUrl = import.meta.env.VITE_SOCKET_URL || (import.meta.env.VITE_API_BASE_URL ? new URL(import.meta.env.VITE_API_BASE_URL).origin : window.location.origin);
+      socket = io(socketUrl, { path: '/socket.io/' });
+      socket.on('new_threat_log', (log: any) => {
+        const destPort = log.destination_port || 443;
+        const newEvt = {
+          id: Date.now(),
+          time: new Date().toUTCString().slice(17, 25) + ' UTC',
+          type: (log.threat_type || 'ANOMALOUS TRAFFIC').toUpperCase(),
+          target: `srv-perimeter-port-${destPort}`,
+          ip: log.source_ip,
+          mitre: destPort in [22, 80, 443, 3389, 8080] ? 'T1190 Exploit Public App' : 'T1071.001 Web Protocols',
+          severity: (log.severity || 'HIGH').toUpperCase(),
+          action: log.severity === 'Critical' ? 'AUTO-BLOCKED' : 'LOGGED & QUARANTINED'
+        };
+        setThreatEvents((prev) => [newEvt, ...prev].slice(0, 10));
+      });
+      socket.on('new_threat', (log: any) => {
+        const newEvt = {
+          id: Date.now(),
+          time: new Date().toUTCString().slice(17, 25) + ' UTC',
+          type: (log.threat_type || 'PERIMETER PROBE').toUpperCase(),
+          target: 'honeypot-dmz',
+          ip: log.source_ip || log.ip || '194.26.29.112',
+          mitre: 'T1046 Network Service Scanning',
+          severity: (log.severity || 'HIGH').toUpperCase(),
+          action: 'LOGGED & QUARANTINED'
+        };
+        setThreatEvents((prev) => [newEvt, ...prev].slice(0, 10));
+      });
+    });
 
-    return () => clearInterval(interval);
+    return () => {
+      if (socket) socket.disconnect();
+    };
   }, []);
 
-  const handleIocSearch = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!iocInput.trim()) return;
+  const runIocLookup = async (targetQuery: string) => {
+    const clean = targetQuery.trim();
+    if (!clean) return;
 
     setIsScanning(true);
-    const clean = iocInput.trim();
     try {
       const res = await api.get(`/intel/lookup?q=${encodeURIComponent(clean)}`);
       if (res.data) {
         setIocResult({
-          verdict: res.data.verdict || 'SUSPICIOUS TELEMETRY SIGNAL',
-          score: res.data.threat_score ?? 85,
-          family: res.data.threat_family || 'Adversary Cluster',
+          verdict: res.data.verdict || 'OBSERVABLE PROFILED',
+          score: res.data.threat_score ?? 0,
+          family: res.data.threat_family || 'Standard Telemetry',
           mitre: res.data.mitre_tactics?.[0] || 'T1071 (Web Protocols)',
-          country: res.data.country || 'Global Cloud',
+          country: res.data.country || 'Global ISP',
         });
-        setIsScanning(false);
-        return;
       }
     } catch {
-      // Fallback to local heuristic
-    }
-
-    if (PRELOADED_IOCS[clean]) {
-      setIocResult(PRELOADED_IOCS[clean]);
-    } else {
       setIocResult({
-        verdict: 'SUSPICIOUS TELEMETRY SIGNAL',
-        score: 84,
-        family: 'Heuristic Threat Cluster',
-        mitre: 'T1059 (Scripting) / T1071 (Exfiltration)',
-        country: 'Geo-Proxy Network',
+        verdict: 'OBSERVABLE SCAN FAILED',
+        score: 0,
+        family: 'Service Interrupted',
+        mitre: 'N/A',
+        country: 'Offline',
       });
+    } finally {
+      setIsScanning(false);
     }
-    setIsScanning(false);
+  };
+
+  // Run initial analysis for default query on mount
+  useEffect(() => {
+    runIocLookup('194.26.29.112');
+  }, []);
+
+  const handleIocSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    runIocLookup(iocInput);
   };
 
   return (
@@ -385,34 +393,40 @@ export default function LandingPage() {
                   <span className="w-20">SEVERITY</span>
                   <span className="w-44 text-right">ACTION</span>
                 </div>
-                {threatEvents.map((evt) => (
-                  <div
-                    key={evt.id}
-                    className="p-2.5 rounded-sm bg-secondary/30 border border-border/60 hover:bg-secondary/60 transition-colors flex flex-wrap items-center justify-between gap-2 text-foreground"
-                  >
-                    <div className="w-48 font-bold flex items-center gap-2">
-                      <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
-                      <span className="truncate">{evt.type}</span>
-                    </div>
-                    <div className="w-36 text-muted-foreground truncate">{evt.target}</div>
-                    <div className="w-32 text-muted-foreground">{evt.ip}</div>
-                    <div className="w-24 text-amber-400">{evt.mitre}</div>
-                    <div className="w-20">
-                      <span
-                        className={`px-1.5 py-0.5 rounded-sm text-[9px] font-mono font-bold uppercase ${
-                          evt.severity === 'CRITICAL'
-                            ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
-                            : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                        }`}
-                      >
-                        {evt.severity}
-                      </span>
-                    </div>
-                    <div className="w-44 text-right text-emerald-400 font-semibold text-[11px]">
-                      {evt.action}
-                    </div>
+                {threatEvents.length === 0 ? (
+                  <div className="p-8 text-center text-muted-foreground font-mono text-xs">
+                    SYNCHRONIZING TELEMETRY INGESTION STREAM...
                   </div>
-                ))}
+                ) : (
+                  threatEvents.map((evt) => (
+                    <div
+                      key={evt.id}
+                      className="p-2.5 rounded-sm bg-secondary/30 border border-border/60 hover:bg-secondary/60 transition-colors flex flex-wrap items-center justify-between gap-2 text-foreground"
+                    >
+                      <div className="w-48 font-bold flex items-center gap-2">
+                        <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
+                        <span className="truncate">{evt.type}</span>
+                      </div>
+                      <div className="w-36 text-muted-foreground truncate">{evt.target}</div>
+                      <div className="w-32 text-muted-foreground">{evt.ip}</div>
+                      <div className="w-24 text-amber-400">{evt.mitre}</div>
+                      <div className="w-20">
+                        <span
+                          className={`px-1.5 py-0.5 rounded-sm text-[9px] font-mono font-bold uppercase ${
+                            evt.severity === 'CRITICAL'
+                              ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
+                              : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                          }`}
+                        >
+                          {evt.severity}
+                        </span>
+                      </div>
+                      <div className="w-44 text-right text-emerald-400 font-semibold text-[11px]">
+                        {evt.action}
+                      </div>
+                    </div>
+                  ))
+                )}
               </div>
             )}
 
@@ -654,7 +668,7 @@ export default function LandingPage() {
               <button
                 key={sample}
                 type="button"
-                onClick={() => { setIocInput(sample); setIocResult(PRELOADED_IOCS[sample]); }}
+                onClick={() => { setIocInput(sample); runIocLookup(sample); }}
                 className="px-2 py-0.5 rounded-sm bg-secondary/50 hover:bg-secondary text-foreground text-[10px] border border-border/60"
               >
                 {sample}
@@ -819,7 +833,6 @@ export default function LandingPage() {
               <a href="https://support.heimdall.bond" className="hover:text-foreground transition-colors uppercase">Helpdesk</a>
               <Link to="/demo" className="hover:text-foreground transition-colors uppercase">Sandbox Demo</Link>
               <Link to="/tools/ioc-lookup" className="hover:text-foreground transition-colors uppercase">IOC Lookup</Link>
-              <Link to="/sitemap.xml" className="hover:text-foreground transition-colors uppercase">Sitemap</Link>
               <a href="https://api.heimdall.bond/api/health" target="_blank" rel="noreferrer" className="hover:text-foreground transition-colors uppercase flex items-center gap-1">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block" />
                 API Status

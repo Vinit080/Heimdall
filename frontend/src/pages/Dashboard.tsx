@@ -88,7 +88,7 @@ export default function Dashboard() {
         <div className="flex items-center gap-2">
           <div className="telemetry-chip">
             <span className="text-muted-foreground">SENSORS:</span>
-            <span className="text-foreground font-bold">{stats.onlineSensors ?? 4} ONLINE</span>
+            <span className="text-foreground font-bold">{stats.onlineSensors ?? 0} ONLINE</span>
           </div>
           <div className="telemetry-chip">
             <span className="text-muted-foreground">LATENCY:</span>
@@ -110,7 +110,7 @@ export default function Dashboard() {
           title="Today's Incidents" 
           value={stats.todaysIncidents}
           icon={<Activity className="h-4 w-4" />}
-          description="+12% from yesterday"
+          description={stats.incidentDelta || "Real-time 24h Telemetry"}
         />
         <StatCard 
           title="Malicious IPs Blocked" 

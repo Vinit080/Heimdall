@@ -39,20 +39,8 @@ const PRELOADED_SAMPLES = [
 export default function IocLookupPage() {
   const [query, setQuery] = useState('194.26.29.112');
   const [loading, setLoading] = useState(false);
-  const [report, setReport] = useState<IocReport | null>({
-    query: '194.26.29.112',
-    type: 'IPv4/IPv6 Address',
-    verdict: 'Malicious C2 Node',
-    threat_score: 98,
-    threat_family: 'Cobalt Strike 4.9',
-    category: 'Command & Control',
-    mitre_tactics: ['T1071.001 Web Protocols', 'T1573 Encrypted Channel'],
-    country: 'Netherlands',
-    asn: 'AS49981 WorldStream B.V.',
-    action_recommendation: 'Instant Host Isolation & Firewall Block',
-    correlated_events_count: 3,
-    last_updated: new Date().toISOString()
-  });
+  const [report, setReport] = useState<IocReport | null>(null);
+  const [searchError, setSearchError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
   // Live Chrono Clock (matches MainLayout exactly)
@@ -67,29 +55,23 @@ export default function IocLookupPage() {
     return () => clearInterval(interval);
   }, []);
 
+  // Fetch real telemetry for initial sample on mount
+  useEffect(() => {
+    handleSearch('194.26.29.112');
+  }, []);
+
   const handleSearch = async (targetQuery?: string) => {
     const q = (targetQuery || query).trim();
     if (!q) return;
 
     setLoading(true);
+    setSearchError(null);
     try {
       const res = await api.get(`/intel/lookup?q=${encodeURIComponent(q)}`);
       setReport(res.data);
     } catch {
-      setReport({
-        query: q,
-        type: q.includes('.') ? 'Domain / IP' : 'File Hash',
-        verdict: 'Heuristic Adversary Signal',
-        threat_score: 85,
-        threat_family: 'Correlated Suspicious Cluster',
-        category: 'Threat Telemetry',
-        mitre_tactics: ['T1059 Command and Scripting', 'T1071 C2 Communication'],
-        country: 'Global Cloud Proxy',
-        asn: 'Monitored Network',
-        action_recommendation: 'Quarantine and review process ancestry',
-        correlated_events_count: 1,
-        last_updated: new Date().toISOString()
-      });
+      setSearchError(`Unable to query threat reputation for '${q}'. Please ensure the indicator format is valid and backend service is reachable.`);
+      setReport(null);
     } finally {
       setLoading(false);
     }
@@ -260,6 +242,29 @@ export default function IocLookupPage() {
             ))}
           </div>
         </div>
+
+        {/* Error Alert */}
+        {searchError && (
+          <div className="mt-6 p-4 rounded-sm bg-rose-500/10 border border-rose-500/30 text-rose-400 font-mono text-xs flex items-center justify-between">
+            <span>{searchError}</span>
+            <button
+              onClick={() => handleSearch()}
+              className="px-2.5 py-1 rounded-sm bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 font-bold uppercase tracking-wider"
+            >
+              Retry
+            </button>
+          </div>
+        )}
+
+        {/* Loading State */}
+        {loading && !report && (
+          <div className="mt-6 p-12 text-center rounded-sm bg-card border border-border/80">
+            <RefreshCw className="w-8 h-8 animate-spin text-muted-foreground mx-auto mb-3" />
+            <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
+              Interrogating threat intelligence telemetry nodes...
+            </p>
+          </div>
+        )}
 
         {/* Report Card */}
         {report && (

@@ -616,11 +616,33 @@ export default function HeimdallAuthExperience({ initialMode = 'login' }: Heimda
         <div className="flex items-center gap-2">
           <span>HEIMDALL THREAT MATRIX // ALL SYSTEMS NOMINAL</span>
         </div>
-        <div className="flex flex-wrap items-center justify-center gap-6">
-          <span className="hover:text-foreground transition-colors cursor-pointer">Security Protocol</span>
-          <span className="hover:text-foreground transition-colors cursor-pointer">Kill-Chain Engine</span>
-          <span className="hover:text-foreground transition-colors cursor-pointer">Decoy Architecture</span>
-          <span className="hover:text-foreground transition-colors cursor-pointer">API Uplink</span>
+        <div className="flex flex-wrap items-center justify-center gap-6 text-[11px] font-mono">
+          <Link to="/agreement" className="hover:text-foreground transition-colors uppercase">
+            User Agreement
+          </Link>
+          <Link to="/demo" className="hover:text-foreground transition-colors uppercase">
+            Sandbox Tour
+          </Link>
+          <Link to="/tools/ioc-lookup" className="hover:text-foreground transition-colors uppercase">
+            IOC Intelligence
+          </Link>
+          <a
+            href="https://support.heimdall.bond"
+            target="_blank"
+            rel="noreferrer"
+            className="hover:text-foreground transition-colors uppercase"
+          >
+            SOC Helpdesk
+          </a>
+          <a
+            href="https://api.heimdall.bond/api/health"
+            target="_blank"
+            rel="noreferrer"
+            className="hover:text-foreground transition-colors uppercase flex items-center gap-1.5"
+          >
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block" />
+            <span>API Uplink</span>
+          </a>
         </div>
       </footer>
 
