@@ -60,32 +60,37 @@ def register():
     
     if not username or not email or not password:
         return jsonify({"message": "All fields are required"}), 400
-        
-    if User.query.filter((User.username.ilike(username)) | (User.email.ilike(email))).first():
-        return jsonify({"message": "Operator handle or email is already registered"}), 400
-        
-    is_first_user = User.query.count() == 0
-    clean_email = email.lower()
-    is_support_user = clean_email in {e.lower() for e in SUPPORT_EMAILS}
 
-    if is_first_user:
-        role = 'Admin'
-    elif is_support_user:
-        role = 'Support'
-    else:
-        role = 'User'
-    
-    password_hash = bcrypt.generate_password_hash(password).decode('utf-8')
-    new_user = User(
-        username=username,
-        email=email,
-        password_hash=password_hash,
-        role=role
-    )
-    db.session.add(new_user)
-    db.session.commit()
-    
-    return jsonify({"message": "User registered successfully", "role": role}), 201
+    try:
+        if User.query.filter((User.username.ilike(username)) | (User.email.ilike(email))).first():
+            return jsonify({"message": "Operator handle or email is already registered"}), 400
+            
+        is_first_user = User.query.count() == 0
+        clean_email = email.lower()
+        is_support_user = clean_email in {e.lower() for e in SUPPORT_EMAILS}
+
+        if is_first_user:
+            role = 'Admin'
+        elif is_support_user:
+            role = 'Support'
+        else:
+            role = 'User'
+        
+        password_hash = bcrypt.generate_password_hash(password).decode('utf-8')
+        new_user = User(
+            username=username,
+            email=email,
+            password_hash=password_hash,
+            role=role
+        )
+        db.session.add(new_user)
+        db.session.commit()
+        
+        return jsonify({"message": "User registered successfully", "role": role}), 201
+    except Exception as e:
+        db.session.rollback()
+        current_app.logger.error(f"[Auth Register Error]: {e}")
+        return jsonify({"message": f"Database authorization error: {str(e)}"}), 500
 
 @bp.route('/auth/login', methods=['POST'])
 @limiter.limit("20 per minute")
@@ -97,9 +102,15 @@ def login():
     if not identifier or not password:
         return jsonify({"message": "Credentials required"}), 400
 
-    user = User.query.filter(
-        (User.username.ilike(identifier)) | (User.email.ilike(identifier))
-    ).first()
+    try:
+        user = User.query.filter(
+            (User.username.ilike(identifier)) | (User.email.ilike(identifier))
+        ).first()
+    except Exception as e:
+        db.session.rollback()
+        current_app.logger.error(f"[Auth Login DB Error]: {e}")
+        return jsonify({"message": f"Database connection error: {str(e)}"}), 500
+
     if not user or not bcrypt.check_password_hash(user.password_hash, password):
         return jsonify({"message": "Invalid operator credentials"}), 401
 
