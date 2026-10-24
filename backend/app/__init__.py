@@ -44,18 +44,15 @@ def create_app(config_name='default'):
         app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_port=1, x_prefix=1
     )
 
-    # Configure Redis and Celery from app config
-    redis_url = os.getenv('CELERY_BROKER_URL', 'redis://localhost:6379/0')
-    app.config['CELERY_BROKER_URL'] = redis_url
-    app.config['CELERY_RESULT_BACKEND'] = redis_url
-    
-    # Use memory for rate limiting in dev and testing to avoid requiring Redis locally
-    if config_name in ['default', 'development', 'testing']:
-        app.config['RATELIMIT_STORAGE_URI'] = 'memory://'
-    else:
+    # Configure Redis and Celery if provided, otherwise gracefully fall back to memory
+    redis_url = os.getenv('REDIS_URL') or os.getenv('CELERY_BROKER_URL')
+    if redis_url:
+        app.config['CELERY_BROKER_URL'] = redis_url
+        app.config['CELERY_RESULT_BACKEND'] = redis_url
         app.config['RATELIMIT_STORAGE_URI'] = redis_url
-        
-    celery.conf.update(app.config)
+        celery.conf.update(app.config)
+    else:
+        app.config['RATELIMIT_STORAGE_URI'] = 'memory://'
 
     db.init_app(app)
     migrate.init_app(app, db)
@@ -79,11 +76,12 @@ def create_app(config_name='default'):
     CORS(app, resources={r"/api/*": {"origins": cors_origins}})
     limiter.init_app(app)
     
-    # Initialize SocketIO. In production with multiple workers, message_queue coordinates events via Redis
-    if config_name == 'production':
-        socketio.init_app(app, message_queue=redis_url, cors_allowed_origins=cors_origins)
-    else:
-        socketio.init_app(app, cors_allowed_origins="*")
+    # Initialize SocketIO. In production with multiple workers, message_queue coordinates events via Redis if available
+    socketio_kwargs = {"cors_allowed_origins": cors_origins}
+    if redis_url and config_name == 'production':
+        socketio_kwargs["message_queue"] = redis_url
+
+    socketio.init_app(app, **socketio_kwargs)
 
     from app.sockets.sandbox import register_sandbox_events
     from app.sockets.edr import register_edr_events
