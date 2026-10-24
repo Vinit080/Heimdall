@@ -1,10 +1,20 @@
 import axios from 'axios';
 import { useAuthStore } from '../store/authStore';
 
+// In production on heimdall.bond or vercel, always use relative '/api' so Vercel edge proxies to Render.
+// This prevents cross-origin CORS preflight failures and DNS lookup failures in the browser.
+const getBaseURL = () => {
+  if (typeof window !== 'undefined') {
+    const host = window.location.hostname;
+    if (host === 'heimdall.bond' || host.endsWith('.heimdall.bond') || host.endsWith('.vercel.app')) {
+      return '/api';
+    }
+  }
+  return import.meta.env.VITE_API_BASE_URL || '/api';
+};
+
 const api = axios.create({
-  // Use relative URL - Nginx proxies /api/ to the backend in production.
-  // In local dev (pnpm dev), VITE_API_BASE_URL can be set to http://localhost:5000/api
-  baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
+  baseURL: getBaseURL(),
   headers: {
     'Content-Type': 'application/json',
   },
