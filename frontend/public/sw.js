@@ -1,5 +1,5 @@
-// Heimdall PWA Service Worker v1.0
-const CACHE_NAME = 'heimdall-shell-v1';
+// Heimdall PWA Service Worker v2.0
+const CACHE_NAME = 'heimdall-shell-v2';
 const ASSETS_TO_CACHE = [
   '/',
   '/favicon.svg',
@@ -33,9 +33,24 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Network-first with safe response fallback to avoid TypeError: Failed to convert value to 'Response'
   event.respondWith(
-    fetch(event.request).catch(() => {
-      return caches.match(event.request);
+    fetch(event.request).catch(async () => {
+      const cached = await caches.match(event.request);
+      if (cached) return cached;
+      
+      // For SPA navigation requests, fall back to the cached index shell
+      if (event.request.mode === 'navigate') {
+        const indexShell = await caches.match('/');
+        if (indexShell) return indexShell;
+      }
+      
+      // Return a valid Response object rather than undefined
+      return new Response('Offline: Network request failed', {
+        status: 503,
+        statusText: 'Service Unavailable',
+        headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+      });
     })
   );
 });

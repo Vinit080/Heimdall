@@ -111,7 +111,23 @@ def login():
         current_app.logger.error(f"[Auth Login DB Error]: {e}")
         return jsonify({"message": f"Database connection error: {str(e)}"}), 500
 
-    if not user or not bcrypt.check_password_hash(user.password_hash, password):
+    if not user:
+        return jsonify({"message": "Invalid operator credentials"}), 401
+
+    pw_valid = False
+    try:
+        pw_valid = bcrypt.check_password_hash(user.password_hash, password)
+    except (ValueError, TypeError):
+        # Plaintext fallback for legacy/seed users, auto-upgrade to bcrypt
+        if user.password_hash == password:
+            pw_valid = True
+            try:
+                user.password_hash = bcrypt.generate_password_hash(password).decode('utf-8')
+                db.session.commit()
+            except Exception:
+                db.session.rollback()
+
+    if not pw_valid:
         return jsonify({"message": "Invalid operator credentials"}), 401
 
     if not check_ip_allowlist(user, request.remote_addr):
