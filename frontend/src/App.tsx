@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import MainLayout from '@/layouts/MainLayout'
 import Dashboard from '@/pages/Dashboard'
 import CasesList from '@/pages/cases/CasesList'
@@ -16,6 +16,7 @@ import AttackGraph from '@/pages/intelligence/AttackGraph'
 import Login from '@/pages/auth/Login'
 import Register from '@/pages/auth/Register'
 import HelpdeskPortal from '@/pages/support/HelpdeskPortal'
+import LandingPage from '@/pages/landing/LandingPage'
 import ProtectedRoute from '@/components/ProtectedRoute'
 import ApiKeys from '@/pages/settings/ApiKeys'
 import AdminPanel from '@/pages/settings/AdminPanel'
@@ -33,6 +34,8 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <Routes>
+          <Route path="/" element={<LandingPage />} />
+          <Route path="/overview" element={<LandingPage />} />
           <Route path="/support" element={<HelpdeskPortal />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
@@ -42,24 +45,23 @@ function App() {
           ) : (
             <Route element={<ProtectedRoute />}>
               <Route path="/" element={<MainLayout />}>
-                <Route index element={<Navigate to="/dashboard" replace />} />
-              <Route path="dashboard" element={<Dashboard />} />
-              <Route path="cases" element={<CasesList />} />
-              <Route path="cases/:id" element={<CaseDetail />} />
-              <Route path="intelligence/iocs" element={<ThreatFeed />} />
-              <Route path="intelligence/mitre" element={<MitreMatrix />} />
-              <Route path="intelligence/graph" element={<AttackGraph />} />
-              <Route path="intelligence/honeypot" element={<HoneypotDashboard />} />
-              <Route path="intelligence/fleet" element={<FleetManager />} />
-              <Route path="intelligence/virtual-soc" element={<VirtualSoc />} />
-              <Route path="intelligence/map" element={<CyberGlobe />} />
-              <Route path="intelligence/sandbox" element={<Sandbox />} />
-              <Route path="hunting" element={<ThreatHunt />} />
-              <Route path="settings/api-keys" element={<ApiKeys />} />
-              <Route path="settings/integrations" element={<Integrations />} />
-              <Route path="settings/admin" element={<AdminPanel />} />
+                <Route path="dashboard" element={<Dashboard />} />
+                <Route path="cases" element={<CasesList />} />
+                <Route path="cases/:id" element={<CaseDetail />} />
+                <Route path="intelligence/iocs" element={<ThreatFeed />} />
+                <Route path="intelligence/mitre" element={<MitreMatrix />} />
+                <Route path="intelligence/graph" element={<AttackGraph />} />
+                <Route path="intelligence/honeypot" element={<HoneypotDashboard />} />
+                <Route path="intelligence/fleet" element={<FleetManager />} />
+                <Route path="intelligence/virtual-soc" element={<VirtualSoc />} />
+                <Route path="intelligence/map" element={<CyberGlobe />} />
+                <Route path="intelligence/sandbox" element={<Sandbox />} />
+                <Route path="hunting" element={<ThreatHunt />} />
+                <Route path="settings/api-keys" element={<ApiKeys />} />
+                <Route path="settings/integrations" element={<Integrations />} />
+                <Route path="settings/admin" element={<AdminPanel />} />
+              </Route>
             </Route>
-          </Route>
           )}
         </Routes>
       </BrowserRouter>

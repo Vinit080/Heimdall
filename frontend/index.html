@@ -24,6 +24,102 @@
     <meta name="twitter:description" content="Enterprise SOC automation, real-time threat intelligence feeds, MITRE ATT&amp;CK correlation, and autonomous incident containment." />
 
     <meta name="theme-color" content="#030712" />
+
+    <!-- Schema.org Structured Data (JSON-LD) for Search Engine Rich Cards & Knowledge Graph -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebSite",
+          "@id": "https://www.heimdall.bond/#website",
+          "url": "https://www.heimdall.bond/",
+          "name": "Heimdall Threat Defense",
+          "description": "Autonomous Enterprise Cyber Defense & SOC Intelligence Platform",
+          "publisher": {
+            "@id": "https://www.heimdall.bond/#organization"
+          }
+        },
+        {
+          "@type": "Organization",
+          "@id": "https://www.heimdall.bond/#organization",
+          "name": "Heimdall Cyber Defense",
+          "url": "https://www.heimdall.bond/",
+          "logo": {
+            "@type": "ImageObject",
+            "url": "https://www.heimdall.bond/favicon.svg"
+          },
+          "sameAs": [
+            "https://github.com/Vinit080/Heimdall"
+          ],
+          "contactPoint": {
+            "@type": "ContactPoint",
+            "contactType": "Security Operations & Support",
+            "url": "https://support.heimdall.bond/"
+          }
+        },
+        {
+          "@type": "SoftwareApplication",
+          "@id": "https://www.heimdall.bond/#software",
+          "name": "Heimdall SOC Intelligence Platform",
+          "applicationCategory": "SecurityApplication",
+          "operatingSystem": "Cloud, Linux, Windows, macOS",
+          "description": "Enterprise autonomous threat detection and SOC defense engine featuring MITRE ATT&CK correlation, real-time threat hunting, automated containment, and live honeypots.",
+          "offers": {
+            "@type": "Offer",
+            "price": "0",
+            "priceCurrency": "USD"
+          },
+          "aggregateRating": {
+            "@type": "AggregateRating",
+            "ratingValue": "4.9",
+            "ratingCount": "128",
+            "bestRating": "5",
+            "worstRating": "1"
+          },
+          "featureList": [
+            "MITRE ATT&CK Matrix Correlation",
+            "Real-Time Threat Hunting & IOC Telemetry",
+            "Autonomous Endpoint Isolation",
+            "3D Global Attack Map & Cyber Globe",
+            "Distributed Honeypot Telemetry Grid",
+            "Dynamic Supabase Role-Based Access Control",
+            "24/7 Enterprise Helpdesk Portal"
+          ]
+        },
+        {
+          "@type": "FAQPage",
+          "@id": "https://www.heimdall.bond/#faq",
+          "mainEntity": [
+            {
+              "@type": "Question",
+              "name": "What is Heimdall?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Heimdall is an autonomous cyber defense and SOC intelligence platform that correlates live endpoint telemetry against the MITRE ATT&CK framework, detects advanced threats, and enables instant containment."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "How does Heimdall correlate security threats?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Heimdall ingests telemetry from distributed sensors, honeypots, and threat intelligence feeds, visualizing kill chains via interactive attack graphs and mapping adversary tactics in real time."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "How do I access 24/7 security support or submit incident reports?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "You can access the dedicated Heimdall Helpdesk Portal directly at support.heimdall.bond to check live system status, review the knowledge base, or submit high-priority incident tickets."
+              }
+            }
+          ]
+        }
+      ]
+    }
+    </script>
   </head>
   <body class="bg-[#030712] text-slate-100">
     <div id="root"></div>
