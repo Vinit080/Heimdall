@@ -11,10 +11,18 @@ ROLE_PERMISSIONS = {
         'audit:read',
         'edr:read', 'edr:isolate'
     ],
+    'Support': [
+        'users:read',
+        'cases:read', 'cases:write',
+        'audit:read',
+        'system:read',
+        'edr:read'
+    ],
     'User': [
         'cases:read'
     ]
 }
+
 
 def get_role_permissions(role_name):
     """Retrieve permissions dynamically from database, falling back to static map."""

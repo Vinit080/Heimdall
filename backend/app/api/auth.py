@@ -42,6 +42,14 @@ def register_device_session(user_id, ip_address, user_agent):
     db.session.commit()
     return jti
 
+SUPPORT_EMAILS = {
+    'vaishnavipunyarthi.sit.it@gmail.com',
+    'sanviraina.it.sit@gmail.com',
+    'sanketnagade.it.sit@gmail.com',
+    'vinitchakane@gmail.com'
+}
+
+
 @bp.route('/auth/register', methods=['POST'])
 @limiter.limit("10 per minute")
 def register():
@@ -57,10 +65,23 @@ def register():
         return jsonify({"message": "Username or email already exists"}), 400
         
     is_first_user = User.query.count() == 0
-    role = 'Admin' if is_first_user else 'User'
+    clean_email = (email or '').strip().lower()
+    is_support_user = clean_email in {e.lower() for e in SUPPORT_EMAILS}
+
+    if is_first_user:
+        role = 'Admin'
+    elif is_support_user:
+        role = 'Support'
+    else:
+        role = 'User'
     
     password_hash = bcrypt.generate_password_hash(password).decode('utf-8')
-    new_user = User(username=username, email=email, password_hash=password_hash, role=role)
+    new_user = User(
+        username=username,
+        email=email,
+        password_hash=password_hash,
+        role=role
+    )
     db.session.add(new_user)
     db.session.commit()
     

@@ -13,7 +13,8 @@ import {
   Server,
   ArrowRight,
   ExternalLink,
-  ChevronDown
+  ChevronDown,
+  Mail
 } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import api from '@/services/api';
@@ -31,8 +32,42 @@ const INITIAL_THREAT_EVENTS = [
 const PRELOADED_IOCS: Record<string, { verdict: string; score: number; family: string; mitre: string; country: string }> = {
   '194.26.29.112': { verdict: 'MALICIOUS C2 NODE', score: 98, family: 'Cobalt Strike 4.9', mitre: 'T1071 (Web Protocols)', country: 'Netherlands' },
   '45.142.122.9': { verdict: 'ACTIVE SCANNER CLUSTER', score: 92, family: 'Mirai / SSH Brute Force', mitre: 'T1110 (Password Spraying)', country: 'Russia' },
-  'powershell_download.exe': { verdict: 'WEAPONIZED DROPPER', score: 99, family: 'Qakbot Payload Loader', mitre: 'T1059.001 (PowerShell Execution)', country: 'Global' },
 };
+
+const FOUNDING_ENGINEERS = [
+  {
+    name: 'Vinit Chakane',
+    initials: 'VC',
+    role: 'Co-Founder & Platform Architect',
+    badge: 'LEAD // ARCHITECT',
+    email: 'vinitchakane@gmail.com',
+    focus: 'Distributed SOC Engine, Real-Time Correlation Graph & Telemetry Pipelines'
+  },
+  {
+    name: 'Vaishnavi Punyarthi',
+    initials: 'VP',
+    role: 'Co-Founder & Threat Intelligence Lead',
+    badge: 'LEAD // INTEL',
+    email: 'vaishnavipunyarthi.sit.it@gmail.com',
+    focus: 'MITRE ATT&CK Matrix Correlation, Adversary Kill-Chains & IOC Reputation Grid'
+  },
+  {
+    name: 'Sanvi Raina',
+    initials: 'SR',
+    role: 'Co-Founder & SOC Systems Engineer',
+    badge: 'OPS // SYSTEMS',
+    email: 'sanviraina.it.sit@gmail.com',
+    focus: 'Distributed Honeypot Grid, Sensor Mesh Infrastructure & Rapid SecOps Triage'
+  },
+  {
+    name: 'Sanket Nagade',
+    initials: 'SN',
+    role: 'Co-Founder & Autonomous Response Engineer',
+    badge: 'SEC-DEV // CORE',
+    email: 'sanketnagade.it.sit@gmail.com',
+    focus: 'Sub-second Host Isolation, Process Termination & Active Remediation Playbooks'
+  }
+];
 
 export default function LandingPage() {
   const navigate = useNavigate();
@@ -700,6 +735,68 @@ export default function LandingPage() {
                   {faq.a}
                 </div>
               )}
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Founding SOC Architects & Engineering Team */}
+      <section className="py-14 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-8 pb-3 border-b border-border/80">
+          <div>
+            <div className="text-[10px] font-mono text-muted-foreground uppercase tracking-widest flex items-center gap-2">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+              <span>COMMAND ARCHITECTURE // FOUNDING CADRE</span>
+            </div>
+            <h2 className="text-xl sm:text-2xl font-bold font-code text-foreground uppercase mt-1">
+              Founders &amp; Core Security Architects
+            </h2>
+          </div>
+          <p className="text-xs font-mono text-muted-foreground max-w-sm sm:text-right">
+            Autonomous threat detection algorithms and zero-trust telemetry infrastructure developed by the core team.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {FOUNDING_ENGINEERS.map((engineer, idx) => (
+            <div
+              key={idx}
+              className="p-5 rounded-sm bg-card border border-border/80 hover:border-slate-400 dark:hover:border-slate-600 transition-all duration-200 flex flex-col justify-between space-y-4 group"
+            >
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="w-10 h-10 rounded-sm bg-secondary flex items-center justify-center font-code font-bold text-sm text-foreground border border-border/80 group-hover:bg-foreground group-hover:text-background transition-colors">
+                    {engineer.initials}
+                  </div>
+                  <span className="text-[9px] font-mono tracking-wider px-1.5 py-0.5 rounded-sm bg-secondary/60 text-muted-foreground border border-border/60">
+                    {engineer.badge}
+                  </span>
+                </div>
+
+                <div>
+                  <h3 className="font-bold text-sm font-code text-foreground uppercase tracking-wide">
+                    {engineer.name}
+                  </h3>
+                  <p className="text-[11px] font-mono text-muted-foreground mt-0.5 leading-snug">
+                    {engineer.role}
+                  </p>
+                </div>
+
+                <p className="text-xs text-muted-foreground font-sans leading-relaxed border-t border-border/40 pt-2.5">
+                  {engineer.focus}
+                </p>
+              </div>
+
+              <div className="pt-2 border-t border-border/60 flex items-center justify-between text-[11px] font-mono">
+                <a
+                  href={`mailto:${engineer.email}`}
+                  className="inline-flex items-center gap-1.5 text-muted-foreground hover:text-foreground transition-colors group/link truncate"
+                  title={`Contact ${engineer.name}`}
+                >
+                  <Mail className="w-3.5 h-3.5 shrink-0 text-muted-foreground group-hover/link:text-foreground" />
+                  <span className="truncate">{engineer.email}</span>
+                </a>
+              </div>
             </div>
           ))}
         </div>

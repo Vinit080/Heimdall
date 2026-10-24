@@ -29,7 +29,7 @@ def update_user_role(user_id):
     
     # Check if role exists in DB or in default list
     db_role = Role.query.filter_by(name=new_role).first()
-    if not db_role and new_role not in ['Admin', 'Security Analyst', 'User']:
+    if not db_role and new_role not in ['Admin', 'Security Analyst', 'Support', 'User']:
         return jsonify({"message": f"Role '{new_role}' does not exist"}), 400
         
     user = db.session.get(User, user_id)

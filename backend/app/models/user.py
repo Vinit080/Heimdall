@@ -12,7 +12,7 @@ class User(db.Model):
     )
     email = db.Column(db.String(120), unique=True, index=True, nullable=False)
     password_hash = db.Column(db.String(128), nullable=False)
-    # Roles: Admin, Security Analyst, User
+    # Roles: Admin, Security Analyst, Support, User
     role = db.Column(db.String(20), nullable=False, default='User')
     role_id = db.Column(db.Integer, db.ForeignKey('roles.id'), nullable=True)
     assigned_role = db.relationship('Role', backref=db.backref('users', lazy=True))
