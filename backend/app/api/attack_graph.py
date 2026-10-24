@@ -3,7 +3,6 @@ from app.api import bp
 from app.models.agent import Agent
 from app.models.ioc import IoC
 from app.models.canary_token import CanaryToken
-from app.models.case import Case
 from app.models.audit import AuditLog
 from app import db
 import logging

@@ -60,7 +60,7 @@ def create_app(config_name='default'):
     bcrypt.init_app(app)
     
     @jwt.token_in_blocklist_loader
-    def check_if_token_revoked(jwt_header, jwt_payload: dict) -> bool:
+    def check_if_token_revoked(_jwt_header, jwt_payload: dict) -> bool:
         jti = jwt_payload["jti"]
         # Skip blocklist for mfa_pending tokens as they aren't tied to a session yet
         if jwt_payload.get("mfa_pending"):

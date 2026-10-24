@@ -5,7 +5,6 @@ from datetime import datetime, timezone
 from flask import request, jsonify, current_app
 from app.api import bp
 from app.models.case import Case
-from app.models.ioc import IoC
 from app.models.agent import Agent
 from app.models.user import ApiKey
 from app import db, bcrypt, limiter

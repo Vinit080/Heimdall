@@ -1,6 +1,6 @@
 from app import db
 from datetime import datetime, timezone
-from app.models.role import Role
+from app.models.role import Role  # noqa: F401 (Ensures Role is registered for foreign key resolution)
 
 
 class User(db.Model):

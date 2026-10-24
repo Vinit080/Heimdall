@@ -4,7 +4,7 @@ from flask import request, jsonify
 from flask_jwt_extended import jwt_required, get_jwt_identity
 from app import db, bcrypt
 from app.api import bp
-from app.models.user import ApiKey, User
+from app.models.user import ApiKey
 from functools import wraps
 from app.utils.decorators import require_role
 

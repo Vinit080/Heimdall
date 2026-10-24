@@ -1,9 +1,8 @@
-from flask import Blueprint, request, jsonify, current_app
+from flask import request, jsonify, current_app
 from flask_jwt_extended import create_access_token, get_jwt_identity, jwt_required, get_jwt, decode_token
 from app.models.user import User
 from app.models.session import UserSession
 from app import db, bcrypt, limiter
-from functools import wraps
 import ipaddress
 import pyotp
 import uuid

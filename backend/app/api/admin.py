@@ -1,5 +1,4 @@
 from flask import request, jsonify
-from flask_jwt_extended import jwt_required
 import psutil
 from app.api import bp
 from app.models.user import User, ApiKey
