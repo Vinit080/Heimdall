@@ -174,12 +174,17 @@ def public_ioc_lookup():
     if not query:
         return jsonify({"error": "Query parameter 'q' or 'indicator' is required."}), 400
 
-    # Check local IoC database
-    matched_ioc = IoC.query.filter(IoC.indicator.ilike(f"%{query}%")).first()
-    recent_events = ThreatEvent.query.filter(
-        (ThreatEvent.source.ilike(f"%{query}%")) | 
-        (ThreatEvent.threat_type.ilike(f"%{query}%"))
-    ).limit(5).all()
+    # Check local IoC database with fallback rollback
+    matched_ioc = None
+    recent_events = []
+    try:
+        matched_ioc = IoC.query.filter(IoC.indicator.ilike(f"%{query}%")).first()
+        recent_events = ThreatEvent.query.filter(
+            (ThreatEvent.source.ilike(f"%{query}%")) | 
+            (ThreatEvent.threat_type.ilike(f"%{query}%"))
+        ).limit(5).all()
+    except Exception:
+        db.session.rollback()
 
     # Determine type
     try:
