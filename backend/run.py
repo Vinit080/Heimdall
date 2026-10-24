@@ -3,9 +3,11 @@ from app import create_app, db, socketio
 
 app = create_app(os.getenv('FLASK_CONFIG') or 'default')
 
-if os.getenv('FLASK_CONFIG') != 'production':
-    with app.app_context():
+with app.app_context():
+    try:
         db.create_all()
+    except Exception as e:
+        app.logger.warning(f"Startup db.create_all notice: {e}")
 
 if __name__ == '__main__':
     is_debug = os.getenv('FLASK_DEBUG', 'false').lower() in ('true', '1')
