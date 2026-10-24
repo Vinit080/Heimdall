@@ -1,28 +1,50 @@
-from flask import Blueprint, request, jsonify
-from flask_jwt_extended import create_access_token, get_jwt_identity, jwt_required, get_jwt
+from flask import Blueprint, request, jsonify, current_app
+from flask_jwt_extended import create_access_token, get_jwt_identity, jwt_required, get_jwt, decode_token
 from app.models.user import User
-from app import db, bcrypt
+from app.models.session import UserSession
+from app import db, bcrypt, limiter
 from functools import wraps
-
-# Since auth is part of the API, we can just register it under the main api blueprint,
-# but it's cleaner to define its routes directly using the api blueprint or create a new one.
-# For simplicity, we'll import the existing api blueprint and add routes to it,
-# OR we can create a sub-blueprint. Let's just import bp from app.api.
+import ipaddress
+import pyotp
+import uuid
 from app.api import bp
 
-def admin_required():
-    def wrapper(fn):
-        @wraps(fn)
-        @jwt_required()
-        def decorator(*args, **kwargs):
-            claims = get_jwt()
-            if claims.get('role') != 'Admin':
-                return jsonify({"message": "Admins only!"}), 403
-            return fn(*args, **kwargs)
-        return decorator
-    return wrapper
+def check_ip_allowlist(user, ip_str):
+    if not user.allowed_ips:
+        return True
+    try:
+        ip = ipaddress.ip_address(ip_str)
+        allowed_cidrs = [cidr.strip() for cidr in user.allowed_ips.split(',')]
+        for cidr in allowed_cidrs:
+            if ip in ipaddress.ip_network(cidr):
+                return True
+        return False
+    except Exception:
+        return False
+
+def register_device_session(user_id, ip_address, user_agent):
+    existing = UserSession.query.filter_by(user_id=user_id, ip_address=ip_address, user_agent=user_agent).first()
+    if not existing:
+        current_app.logger.warning(f"NEW DEVICE DETECTED for user_id={user_id} from {ip_address} using {user_agent}")
+
+    active_sessions = UserSession.query.filter_by(user_id=user_id, is_active=True).order_by(UserSession.created_at.desc()).all()
+    if len(active_sessions) >= 5:
+        for session in active_sessions[4:]:
+            session.is_active = False
+
+    jti = str(uuid.uuid4())
+    new_session = UserSession(
+        user_id=user_id,
+        jti=jti,
+        ip_address=ip_address,
+        user_agent=user_agent
+    )
+    db.session.add(new_session)
+    db.session.commit()
+    return jti
 
 @bp.route('/auth/register', methods=['POST'])
+@limiter.limit("10 per minute")
 def register():
     data = request.get_json()
     username = data.get('username')
@@ -35,7 +57,6 @@ def register():
     if User.query.filter_by(username=username).first() or User.query.filter_by(email=email).first():
         return jsonify({"message": "Username or email already exists"}), 400
         
-    # The first user gets Admin role, others get User
     is_first_user = User.query.count() == 0
     role = 'Admin' if is_first_user else 'User'
     
@@ -45,8 +66,6 @@ def register():
     db.session.commit()
     
     return jsonify({"message": "User registered successfully", "role": role}), 201
-
-from app import db, bcrypt, limiter
 
 @bp.route('/auth/login', methods=['POST'])
 @limiter.limit("5 per minute")
@@ -58,10 +77,71 @@ def login():
     user = User.query.filter_by(username=username).first()
     if not user or not bcrypt.check_password_hash(user.password_hash, password):
         return jsonify({"message": "Invalid credentials"}), 401
-        
-    additional_claims = {"role": user.role}
-    access_token = create_access_token(identity=str(user.id), additional_claims=additional_claims)
+
+    if not check_ip_allowlist(user, request.remote_addr):
+        current_app.logger.warning(f"Login denied by IP Allowlist for user_id={user.id} from {request.remote_addr}")
+        return jsonify({"message": "Access denied from this network"}), 403
+
+    if user.totp_enabled:
+        import datetime
+        temp_token = create_access_token(
+            identity=str(user.id), 
+            additional_claims={"mfa_pending": True},
+            expires_delta=datetime.timedelta(minutes=5)
+        )
+        return jsonify({
+            "mfa_required": True,
+            "temp_token": temp_token
+        }), 200
+
+    jti = register_device_session(user.id, request.remote_addr, request.headers.get('User-Agent'))
+    access_token = create_access_token(identity=str(user.id), additional_claims={"role": user.role})
+    decoded = decode_token(access_token)
+    actual_jti = decoded['jti']
     
+    session = UserSession.query.filter_by(jti=jti).first()
+    if session:
+        session.jti = actual_jti
+        db.session.commit()
+
+    return jsonify({
+        "access_token": access_token, 
+        "user": {
+            "id": user.id,
+            "username": user.username,
+            "role": user.role
+        }
+    }), 200
+
+@bp.route('/auth/login/mfa', methods=['POST'])
+@limiter.limit("5 per minute")
+@jwt_required()
+def login_mfa():
+    claims = get_jwt()
+    if not claims.get('mfa_pending'):
+        return jsonify({"message": "Invalid token type"}), 400
+
+    data = request.get_json()
+    code = data.get('code')
+    user_id = get_jwt_identity()
+    user = db.session.get(User, user_id)
+
+    if not user or not user.totp_secret:
+        return jsonify({"message": "MFA not configured"}), 400
+
+    totp = pyotp.TOTP(user.totp_secret)
+    if not totp.verify(code):
+        return jsonify({"message": "Invalid MFA code"}), 401
+
+    jti_mock = register_device_session(user.id, request.remote_addr, request.headers.get('User-Agent'))
+    access_token = create_access_token(identity=str(user.id), additional_claims={"role": user.role})
+    decoded = decode_token(access_token)
+    
+    session = UserSession.query.filter_by(jti=jti_mock).first()
+    if session:
+        session.jti = decoded['jti']
+        db.session.commit()
+
     return jsonify({
         "access_token": access_token, 
         "user": {
@@ -74,6 +154,9 @@ def login():
 @bp.route('/auth/me', methods=['GET'])
 @jwt_required()
 def get_me():
+    if get_jwt().get('mfa_pending'):
+        return jsonify({"message": "MFA required"}), 403
+        
     current_user_id = get_jwt_identity()
     user = db.session.get(User, current_user_id)
     if not user:
@@ -83,5 +166,65 @@ def get_me():
         "id": user.id,
         "username": user.username,
         "email": user.email,
-        "role": user.role
+        "role": user.role,
+        "totp_enabled": user.totp_enabled
     }), 200
+
+@bp.route('/auth/mfa/setup', methods=['POST'])
+@jwt_required()
+def setup_mfa():
+    user_id = get_jwt_identity()
+    user = db.session.get(User, user_id)
+    
+    if user.totp_enabled:
+        return jsonify({"message": "MFA is already enabled"}), 400
+
+    secret = pyotp.random_base32()
+    user.totp_secret = secret
+    db.session.commit()
+
+    totp = pyotp.TOTP(secret)
+    provisioning_uri = totp.provisioning_uri(name=user.email, issuer_name="ThreatNexus")
+    
+    return jsonify({
+        "secret": secret,
+        "provisioning_uri": provisioning_uri
+    }), 200
+
+@bp.route('/auth/mfa/verify', methods=['POST'])
+@jwt_required()
+def verify_mfa():
+    data = request.get_json()
+    code = data.get('code')
+    user_id = get_jwt_identity()
+    user = db.session.get(User, user_id)
+
+    if user.totp_enabled:
+        return jsonify({"message": "MFA already verified"}), 400
+
+    totp = pyotp.TOTP(user.totp_secret)
+    if totp.verify(code):
+        user.totp_enabled = True
+        db.session.commit()
+        return jsonify({"message": "MFA successfully enabled"}), 200
+    
+    return jsonify({"message": "Invalid code"}), 400
+
+@bp.route('/auth/sessions', methods=['GET'])
+@jwt_required()
+def get_sessions():
+    user_id = get_jwt_identity()
+    sessions = UserSession.query.filter_by(user_id=user_id).order_by(UserSession.last_active.desc()).all()
+    return jsonify([s.to_dict() for s in sessions]), 200
+
+@bp.route('/auth/sessions/<int:session_id>', methods=['DELETE'])
+@jwt_required()
+def revoke_session(session_id):
+    user_id = get_jwt_identity()
+    session = db.session.get(UserSession, session_id)
+    if not session or str(session.user_id) != str(user_id):
+        return jsonify({"message": "Session not found"}), 404
+        
+    session.is_active = False
+    db.session.commit()
+    return jsonify({"message": "Session revoked"}), 200

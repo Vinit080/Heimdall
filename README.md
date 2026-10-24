@@ -2,7 +2,7 @@
   <img src="./docs/assets/trace.svg" alt="Animated Shield Trace" />
 
   <h1>🛡️ Heimdall</h1>
-  <p><strong>Enterprise-Grade Cyber Threat Intelligence & SOC Platform</strong></p>
+  <p><strong>Decentralized Active Defense & Threat Intelligence Platform</strong></p>
 
   <p>
     <a href="https://reactjs.org/"><img src="https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB" alt="React"></a>
@@ -10,10 +10,11 @@
     <a href="https://flask.palletsprojects.com/"><img src="https://img.shields.io/badge/Flask-000000?style=for-the-badge&logo=flask&logoColor=white" alt="Flask"></a>
     <a href="https://redis.io/"><img src="https://img.shields.io/badge/Redis-DC382D?style=for-the-badge&logo=redis&logoColor=white" alt="Redis"></a>
     <a href="https://www.docker.com/"><img src="https://img.shields.io/badge/Docker-2CA5E0?style=for-the-badge&logo=docker&logoColor=white" alt="Docker"></a>
+    <a href="https://threejs.org/"><img src="https://img.shields.io/badge/WebGL-000000?style=for-the-badge&logo=webgl&logoColor=white" alt="WebGL"></a>
   </p>
 
   <p>
-    <i>An AI-powered command center designed to aggregate, analyze, and visualize global threat telemetry in real-time.</i>
+    <i>A next-generation, zero-dependency cybersecurity platform featuring custom static analysis, infinite tarpits, and peer-to-peer threat gossip.</i>
   </p>
 </div>
 
@@ -21,26 +22,35 @@
 
 ## 🌟 Executive Overview
 
-Heimdall is engineered to simulate the capabilities of a modern Security Operations Center (SOC). It addresses critical industry challenges—such as **Alert Fatigue**, **Data Siloing**, and **Manual Phishing Triage**—by centralizing threat telemetry, applying asynchronous AI heuristics, and mapping adversary behavior to standardized frameworks like MITRE ATT&CK.
-
-![Heimdall Architecture](https://readme-typing-svg.herokuapp.com?font=Fira+Code&weight=500&size=22&duration=3000&pause=1000&color=3B82F6&center=true&vCenter=true&width=800&lines=Distributed+Asynchronous+Architecture;Redis+%2B+Celery+Background+Workers;STIX+2.1+Enterprise+Integrations;React+Query+State+Management)
+Heimdall is engineered to move beyond passive logging. It is a fully independent, active-defense SOC platform. By eliminating reliance on third-party APIs (like VirusTotal), Heimdall guarantees data privacy and autonomy. It traps attackers in infinite loops, mathematically scores malware payloads, and seamlessly shares Indicators of Compromise (IoCs) across a global Peer-to-Peer (P2P) decentralized network.
 
 ---
 
-## ⚡ Core Features
+## ⚡ Next-Generation Features
 
-- 🧠 **AI Phishing Sandbox**: Asynchronous heuristic engine (powered by Celery & Redis) to evaluate suspicious emails.
-- 🌍 **Global Honeypot Monitor**: Real-time visualization of simulated attacks using live polling.
-- 🛡️ **MITRE ATT&CK Mapping**: Interactive matrix tracking adversary tactics, techniques, and procedures (TTPs).
-- 📊 **CVE Database Cache**: High-performance threat intel feeds cached via Redis for `<10ms` response times.
-- 📡 **STIX 2.1 Export API**: Seamlessly export Indicators of Compromise (IOCs) to enterprise SIEMs/Firewalls.
-- 🔒 **Security Hardened**: Stateless JWT auth, RBAC, and rate-limiting (`Flask-Limiter`) preventing DDoS/Brute-force.
+### 🕸️ Active Defense (The Infinite Tarpit)
+Attackers scanning your infrastructure are instantly caught in Heimdall's TCP Tarpit. The server accepts their connection and responds at an excruciating **1 byte every 10 seconds**, permanently freezing automated botnets, vulnerability scanners, and crawlers while wasting the attacker's resources.
+
+### 🧠 In-House Static Analysis Engine
+Zero third-party APIs. When a suspicious binary is uploaded, Heimdall mathematically calculates its **Shannon Entropy** to detect packing/encryption, extracts hidden ASCII strings, and runs them against a heuristic scoring matrix to instantly classify the threat level.
+
+### 🌐 Peer-to-Peer (P2P) Threat Intelligence Gossip
+Heimdall nodes communicate with each other. If a node in London detects a novel malware hash or attacker IP, it instantly gossips that IoC to nodes in Tokyo and New York, creating a decentralized, community-driven threat feed.
+
+### 🗺️ 3D Cyber Warfare Map (WebGL)
+A mesmerizing, interactive 3D globe powered by `react-globe.gl` and `Three.js` visualizes the decentralized P2P network in real-time, mapping incoming attacks and threat data across the planet.
+
+### 🍯 Canary Tokens (Honey-Tokens)
+Generate highly-trackable, fake credentials (like fake AWS keys or URLs). If an attacker finds the credential and attempts to use it, Heimdall instantly flags their IP and logs a Critical threat.
+
+### 🔑 Enterprise API Key Management & Discord Alerts
+Provides secure, rate-limited, and cryptographically hashed API Keys for external developers to consume your threat intelligence. Heimdall also pushes rich real-time Webhook alerts to **Discord / Slack** when Critical threats are detected.
 
 ---
 
 ## 🚀 Quick Start (Enterprise Docker Deployment)
 
-Heimdall is fully containerized for production environments. The entire stack (React, Nginx, Flask, Gunicorn, Redis, Celery) is orchestrated via Docker Compose.
+Heimdall is fully containerized for production environments. The entire stack (React, Nginx, Flask, Gunicorn, PostgreSQL, Redis, Kafka, and Cowrie) is orchestrated via Docker Compose.
 
 ### Prerequisites
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/) (Ensure the Docker daemon is running)
@@ -55,49 +65,26 @@ Heimdall is fully containerized for production environments. The entire stack (R
 
 2. Build and launch the containers in detached mode:
    ```bash
-   docker compose up --build -d
+   docker-compose up --build -d
    ```
 
 3. Access the SOC Dashboard:
    - **Frontend UI**: `http://localhost`
    - **Backend API**: `http://localhost:5000/api`
-
----
-
-## 🛠️ Local Development Setup
-
-If you prefer to run the components independently without Docker, follow these steps. You will need two separate terminal windows.
-
-### Terminal 1: Backend (Flask & Celery)
-Requires Python 3.10+ and a local Redis instance running on port 6379.
-```bash
-cd backend
-python -m venv venv
-.\venv\Scripts\activate   # (Windows)
-pip install -r requirements.txt
-python run.py
-```
-
-### Terminal 2: Frontend (Vite & React)
-Requires Node.js v18+ and pnpm.
-```bash
-cd frontend
-pnpm install
-pnpm run dev
-```
-Navigate to `http://localhost:5173`.
+   - **Tarpit Trap**: `http://localhost:8080` (Warning: Testing this will freeze your terminal!)
 
 ---
 
 ## 🏗️ Architecture
 
-Heimdall utilizes a **Modular Monolith** pattern to balance development velocity with enterprise scalability.
+Heimdall utilizes a highly scalable **Decentralized Microservice** pattern.
 
-*   **Frontend**: React 18, Vite, TailwindCSS, `shadcn/ui`, TanStack React Query.
-*   **Backend**: Python, Flask (Blueprints), SQLAlchemy (SQLite).
+*   **Frontend**: React 18, Vite, TailwindCSS, `shadcn/ui`, `react-globe.gl`, `React Flow`.
+*   **Backend**: Python, Flask (Blueprints), SQLAlchemy, Gunicorn.
+*   **Database**: PostgreSQL 15 (Live Threat Feed & API Keys).
 *   **Async Layer**: Celery Distributed Task Queue backed by a Redis Message Broker.
-*   **Deployment**: Multi-stage Docker builds served behind an Nginx reverse proxy.
-*   **CI/CD**: GitHub Actions pipeline enforcing automated `pytest` and Vite builds on every push.
+*   **Event Bus**: Apache Kafka for massive event streaming.
+*   **Deployment**: Multi-stage Docker builds.
 
 ---
 

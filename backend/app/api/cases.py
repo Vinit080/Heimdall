@@ -4,6 +4,7 @@ from app.api import bp
 from app.models.case import Case
 from app.models.user import User
 from app import db
+from app.utils.decorators import require_permission
 
 @bp.route('/cases', methods=['GET'])
 @jwt_required()
@@ -65,12 +66,8 @@ def update_case(id):
     return jsonify(case.to_dict()), 200
 
 @bp.route('/cases/<int:id>', methods=['DELETE'])
-@jwt_required()
+@require_permission('cases:delete')
 def delete_case(id):
-    claims = get_jwt()
-    if claims.get('role') != 'Admin':
-        return jsonify({"message": "Admins only!"}), 403
-        
     case = db.session.get(Case, id)
     if not case:
         return jsonify({"message": "Case not found"}), 404

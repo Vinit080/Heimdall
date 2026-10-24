@@ -26,9 +26,14 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response && error.response.status === 401) {
-      // Clear token and redirect to login if unauthorized
-      useAuthStore.getState().logout();
+    if (error.response) {
+      const status = error.response.status;
+      const msg = error.response.data?.msg || '';
+      
+      if (status === 401 || (status === 422 && (msg.includes('Signature verification failed') || msg.includes('Token') || msg.includes('Not enough segments')))) {
+        // Clear token and redirect to login if unauthorized or token is invalid
+        useAuthStore.getState().logout();
+      }
     }
     return Promise.reject(error);
   }

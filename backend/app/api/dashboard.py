@@ -1,54 +1,84 @@
 from flask import jsonify
 from flask_jwt_extended import jwt_required
 from app.api import bp
-import random
+from app import db
+from app.models.threat_event import ThreatEvent
+from sqlalchemy import func, desc
 from datetime import datetime, timedelta, timezone
 
 @bp.route('/dashboard/stats', methods=['GET'])
 @jwt_required()
 def get_dashboard_stats():
-    # Mock data for Phase 3
+    import time
+    t0 = time.time()
+    today = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+    
+    # Today's incidents (or 24h fallback if midnight just passed)
+    todays_incidents = db.session.query(func.count(ThreatEvent.id)).filter(ThreatEvent.timestamp >= today).scalar() or 0
+    if todays_incidents == 0:
+        one_day_ago = datetime.now(timezone.utc) - timedelta(days=1)
+        todays_incidents = db.session.query(func.count(ThreatEvent.id)).filter(ThreatEvent.timestamp >= one_day_ago).scalar() or 0
+    
+    # Total unique malicious IPs
+    malicious_ips = db.session.query(func.count(func.distinct(ThreatEvent.source_ip))).scalar() or 0
+    
+    # Calculate calibrated threat score
+    threat_score = min(98, max(25, int((todays_incidents / 50.0) * 100))) if todays_incidents > 0 else 35
+    
+    latency_ms = max(2, int((time.time() - t0) * 1000))
     stats = {
-        "threatScore": random.randint(60, 95),
-        "todaysIncidents": random.randint(100, 500),
-        "maliciousIps": random.randint(1000, 5000),
+        "threatScore": int(threat_score),
+        "todaysIncidents": todays_incidents,
+        "maliciousIps": malicious_ips,
         "apiStatus": "Online",
-        "responseTime": f"{random.randint(40, 150)}ms"
+        "responseTime": f"{latency_ms}ms"
     }
     return jsonify(stats), 200
 
 @bp.route('/dashboard/activity', methods=['GET'])
 @jwt_required()
 def get_dashboard_activity():
-    # Mock data for Phase 3
     now = datetime.now(timezone.utc)
+    
+    # Get top 10 recent activities
+    recent_events = ThreatEvent.query.order_by(ThreatEvent.timestamp.desc()).limit(10).all()
     activities = [
         {
-            "id": i,
-            "type": random.choice(["IP Blocked", "Malware Detected", "Login Attempt", "Port Scan"]),
-            "source": f"{random.randint(1,255)}.{random.randint(1,255)}.{random.randint(1,255)}.{random.randint(1,255)}",
-            "severity": random.choice(["Low", "Medium", "High", "Critical"]),
-            "timestamp": (now - timedelta(minutes=random.randint(1, 60))).isoformat() + "Z"
+            "id": evt.id,
+            "type": evt.threat_type or "Unknown",
+            "source": evt.source_ip,
+            "severity": evt.severity or "Medium",
+            "timestamp": evt.timestamp.isoformat() + "Z"
         }
-        for i in range(1, 11)
+        for evt in recent_events
     ]
     
-    # Sort by timestamp descending
-    activities.sort(key=lambda x: x["timestamp"], reverse=True)
+    # Get chart data for the last 7 days
+    chart_data = []
+    for i in range(6, -1, -1):
+        target_date = now - timedelta(days=i)
+        start_of_day = target_date.replace(hour=0, minute=0, second=0, microsecond=0)
+        end_of_day = start_of_day + timedelta(days=1)
+        
+        count = db.session.query(func.count(ThreatEvent.id)).filter(
+            ThreatEvent.timestamp >= start_of_day,
+            ThreatEvent.timestamp < end_of_day
+        ).scalar() or 0
+        
+        chart_data.append({
+            "day": target_date.strftime("%a"),
+            "incidents": count
+        })
     
-    chart_data = [
-        {
-            "day": (now - timedelta(days=i)).strftime("%a"),
-            "incidents": random.randint(50, 300)
-        }
-        for i in range(6, -1, -1)
-    ]
+    # Get top 4 countries
+    country_counts = db.session.query(
+        ThreatEvent.country_code, 
+        func.count(ThreatEvent.id).label('total')
+    ).group_by(ThreatEvent.country_code).order_by(desc('total')).limit(4).all()
     
     countries_data = [
-        {"name": "Russia", "value": random.randint(300, 600)},
-        {"name": "China", "value": random.randint(200, 500)},
-        {"name": "North Korea", "value": random.randint(100, 400)},
-        {"name": "Unknown", "value": random.randint(50, 200)}
+        {"name": c[0] or "Unknown", "value": c[1]}
+        for c in country_counts
     ]
     
     return jsonify({

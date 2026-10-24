@@ -53,15 +53,3 @@ export function useUpdateThreat() {
   });
 }
 
-export function useSimulateAggregation() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (count: number = 20) => {
-      const response = await api.post(`/threats/generate?count=${count}`);
-      return response.data;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['threats'] });
-    },
-  });
-}

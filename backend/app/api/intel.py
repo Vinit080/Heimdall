@@ -1,126 +1,104 @@
 from flask import jsonify
 from flask_jwt_extended import jwt_required
 from app.api import bp
-import random
-from datetime import datetime, timedelta, timezone
-
-import redis
-import json
-import os
-
-redis_host = 'redis' if os.getenv('FLASK_ENV') == 'production' else 'localhost'
-redis_client = redis.Redis(host=redis_host, port=6379, db=0, decode_responses=True)
-
-@bp.route('/intel/cve', methods=['GET'])
-@jwt_required()
-def get_cve():
-    """Returns a simulated feed of recent Common Vulnerabilities and Exposures, with Redis caching."""
-    cached_cves = redis_client.get('cves_feed')
-    if cached_cves:
-        return jsonify(json.loads(cached_cves)), 200
-
-    cves = [
-        {
-            "id": "CVE-2026-1044",
-            "description": "Remote Code Execution vulnerability in major enterprise VPN gateway.",
-            "cvss": 9.8,
-            "severity": "Critical",
-            "published_date": (datetime.now() - timedelta(days=2)).isoformat(),
-            "software": "VPN Gateway Pro v12.1"
-        },
-        {
-            "id": "CVE-2026-0812",
-            "description": "Cross-Site Scripting (XSS) in popular open-source CMS plugin.",
-            "cvss": 6.1,
-            "severity": "Medium",
-            "published_date": (datetime.now() - timedelta(days=5)).isoformat(),
-            "software": "CMS Builder Plugin < 4.2"
-        },
-        {
-            "id": "CVE-2026-2291",
-            "description": "Privilege Escalation due to misconfigured permissions in cloud storage daemon.",
-            "cvss": 8.4,
-            "severity": "High",
-            "published_date": (datetime.now() - timedelta(days=10)).isoformat(),
-            "software": "CloudStored v2.0"
-        },
-        {
-            "id": "CVE-2026-0001",
-            "description": "Information Disclosure via timing side-channel in crypto library.",
-            "cvss": 4.3,
-            "severity": "Low",
-            "published_date": (datetime.now() - timedelta(days=14)).isoformat(),
-            "software": "libcrypto-fast"
-        },
-        {
-            "id": "CVE-2026-3004",
-            "description": "Zero-day RCE found in widely used virtualization hypervisor.",
-            "cvss": 10.0,
-            "severity": "Critical",
-            "published_date": (datetime.now() - timedelta(hours=12)).isoformat(),
-            "software": "HyperOS v9"
-        }
-    ]
-    redis_client.setex('cves_feed', 3600, json.dumps(cves))
-    return jsonify(cves), 200
+from app import db
+from datetime import datetime, timezone
 
 @bp.route('/intel/mitre', methods=['GET'])
 @jwt_required()
 def get_mitre_matrix():
-    """Returns a simplified MITRE ATT&CK Matrix mapping."""
+    """Returns a dynamic MITRE ATT&CK Matrix mapping correlated with real database events."""
+    from app.models.case import Case
+    from app.models.threat_event import ThreatEvent
+    from app.models.agent import Agent
+    
+    # 1. Direct Telemetry Signals
+    has_public_port_attacks = db.session.query(ThreatEvent.id).filter(
+        ThreatEvent.destination_port.in_([22, 80, 443, 3389, 445, 8080])
+    ).first() is not None
+
+    has_phishing = db.session.query(ThreatEvent.id).filter(
+        (ThreatEvent.source.ilike('%imap%')) | (ThreatEvent.threat_type.ilike('%phish%'))
+    ).first() is not None
+
+    has_canary_trips = db.session.query(ThreatEvent.id).filter(
+        ThreatEvent.threat_type.ilike('%Honey-Token%')
+    ).first() is not None
+
+    has_shell_commands = db.session.query(ThreatEvent.id).filter(
+        (ThreatEvent.threat_type.ilike('%cowrie%')) | (ThreatEvent.threat_type.ilike('%command%'))
+    ).first() is not None
+
+    has_isolated_endpoints = db.session.query(Agent.id).filter(
+        Agent.status == 'Isolated'
+    ).first() is not None
+
+    # 2. Case Context Signals
+    open_cases = Case.query.filter_by(status='Open').all()
+    case_corpus = " ".join([f"{c.title} {c.description}".lower() for c in open_cases])
+
+    def check_active(tech_id, signal, fallback_keywords):
+        if signal or tech_id.lower() in case_corpus:
+            return True
+        for kw in fallback_keywords:
+            if kw.lower() in case_corpus:
+                return True
+        return False
+
     tactics = [
         {
             "id": "TA0001",
             "name": "Initial Access",
             "techniques": [
-                {"id": "T1189", "name": "Drive-by Compromise", "active": random.choice([True, False, False])},
-                {"id": "T1190", "name": "Exploit Public-Facing Application", "active": random.choice([True, False])},
-                {"id": "T1566", "name": "Phishing", "active": True} # Always active for visual flair
+                {"id": "T1189", "name": "Drive-by Compromise", "active": check_active("T1189", False, ["drive-by", "watering hole"])},
+                {"id": "T1190", "name": "Exploit Public-Facing Application", "active": check_active("T1190", has_public_port_attacks, ["public-facing", "cowrie", "cve"])},
+                {"id": "T1566", "name": "Phishing", "active": check_active("T1566", has_phishing, ["phishing", "attachment", "email"])}
             ]
         },
         {
             "id": "TA0002",
             "name": "Execution",
             "techniques": [
-                {"id": "T1059", "name": "Command and Scripting Interpreter", "active": random.choice([True, False])},
-                {"id": "T1203", "name": "Exploitation for Client Execution", "active": False},
-                {"id": "T1569", "name": "System Services", "active": random.choice([True, False, False])}
+                {"id": "T1059", "name": "Command and Scripting Interpreter", "active": check_active("T1059", has_shell_commands, ["command", "powershell", "bash", "cmd"])},
+                {"id": "T1203", "name": "Exploitation for Client Execution", "active": check_active("T1203", False, ["client execution", "macro"])},
+                {"id": "T1569", "name": "System Services", "active": check_active("T1569", False, ["system services", "service execution"])}
             ]
         },
         {
             "id": "TA0003",
             "name": "Persistence",
             "techniques": [
-                {"id": "T1098", "name": "Account Manipulation", "active": random.choice([True, False])},
-                {"id": "T1543", "name": "Create or Modify System Process", "active": False},
-                {"id": "T1546", "name": "Event Triggered Execution", "active": random.choice([True, False])}
+                {"id": "T1098", "name": "Account Manipulation", "active": check_active("T1098", has_canary_trips, ["account manipulation", "credential reset"])},
+                {"id": "T1543", "name": "Create or Modify System Process", "active": check_active("T1543", False, ["system process", "service creation"])},
+                {"id": "T1546", "name": "Event Triggered Execution", "active": check_active("T1546", False, ["event triggered", "wmi", "startup"])}
             ]
         },
         {
             "id": "TA0004",
             "name": "Privilege Escalation",
             "techniques": [
-                {"id": "T1548", "name": "Abuse Elevation Control Mechanism", "active": random.choice([True, False])},
-                {"id": "T1068", "name": "Exploitation for Privilege Escalation", "active": True},
-                {"id": "T1053", "name": "Scheduled Task/Job", "active": False}
+                {"id": "T1548", "name": "Abuse Elevation Control Mechanism", "active": check_active("T1548", has_isolated_endpoints, ["uac", "sudo", "elevation"])},
+                {"id": "T1068", "name": "Exploitation for Privilege Escalation", "active": check_active("T1068", False, ["privilege escalation", "root exploit"])},
+                {"id": "T1053", "name": "Scheduled Task/Job", "active": check_active("T1053", False, ["scheduled task", "cron"])}
             ]
         },
         {
             "id": "TA0005",
             "name": "Defense Evasion",
             "techniques": [
-                {"id": "T1140", "name": "Deobfuscate/Decode Files or Information", "active": False},
-                {"id": "T1070", "name": "Indicator Removal", "active": random.choice([True, False])},
-                {"id": "T1027", "name": "Obfuscated Files or Information", "active": True}
+                {"id": "T1140", "name": "Deobfuscate/Decode Files or Information", "active": check_active("T1140", False, ["deobfuscate", "base64"])},
+                {"id": "T1070", "name": "Indicator Removal", "active": check_active("T1070", False, ["indicator removal", "clear logs"])},
+                {"id": "T1027", "name": "Obfuscated Files or Information", "active": check_active("T1027", False, ["packed", "encrypted payload", "high entropy"])}
             ]
         }
     ]
     return jsonify(tactics), 200
 
 import uuid
+from app.api.apikeys import require_api_key
 
 @bp.route('/intel/stix/export', methods=['GET'])
-@jwt_required()
+@require_api_key
 def export_stix():
     """Exports active IOCs in STIX 2.1 JSON format for Enterprise Firewalls & SIEMs."""
     from app.models.ioc import IoC

@@ -1,8 +1,10 @@
 import os
 import json
 import time
+from datetime import datetime
 from kafka import KafkaConsumer
 from app import create_app, db
+from app.models.threat_event import ThreatEvent
 from flask_socketio import SocketIO
 
 def main():
@@ -38,14 +40,35 @@ def main():
             log_data = message.value
             print(f"Consumed log: {log_data}")
             
-            # Here we would typically save to the database
-            # log = HoneypotLog(ip=..., port=...)
-            # db.session.add(log)
-            # db.session.commit()
+            # Save to database
+            try:
+                # Parse timestamp if it exists, else use current time
+                dt = datetime.utcnow()
+                if "timestamp" in log_data:
+                    # Strip 'Z' if present for fromisoformat
+                    ts_str = log_data["timestamp"].replace("Z", "+00:00")
+                    try:
+                        dt = datetime.fromisoformat(ts_str)
+                    except ValueError:
+                        pass
+
+                event = ThreatEvent()
+                event.timestamp = dt
+                event.source_ip = log_data.get("source_ip", "0.0.0.0")
+                event.country_code = log_data.get("country_code", "Unknown")
+                event.destination_port = log_data.get("destination_port")
+                event.protocol = log_data.get("protocol", "TCP")
+                event.threat_type = log_data.get("threat_type", "Unknown")
+                event.severity = log_data.get("severity", "Medium")
+                event.source = log_data.get("source", "generator")
+                db.session.add(event)
+                db.session.commit()
+            except Exception as e:
+                print(f"Error saving to DB: {e}")
+                db.session.rollback()
             
             # Broadcast the event to all connected WebSocket clients
             socketio.emit('new_threat_log', log_data)
-            print(f"Broadcasted to WebSockets!")
 
 if __name__ == "__main__":
     main()

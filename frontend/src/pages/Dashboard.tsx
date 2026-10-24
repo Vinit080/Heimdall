@@ -3,6 +3,7 @@ import { StatCard } from '@/components/dashboard/StatCard';
 import { ActivityFeed } from '@/components/dashboard/ActivityFeed';
 import { ThreatChart } from '@/components/dashboard/ThreatChart';
 import { CountriesChart } from '@/components/dashboard/CountriesChart';
+import { GlobalThreatMap } from '@/components/dashboard/GlobalThreatMap';
 import { ShieldAlert, ShieldCheck, Activity, Globe, Loader2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { io, Socket } from 'socket.io-client';
@@ -68,20 +69,36 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-500">
-      <div className="flex justify-between items-end">
+    <div className="space-y-6 max-w-7xl mx-auto">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 animate-in fade-in slide-in-from-top-4 duration-500 border-b border-border/80 pb-5">
         <div>
-          <h2 className="text-3xl font-bold tracking-tight text-foreground flex items-center gap-2">
-            Dashboard Overview
+          <div className="flex items-center gap-2 mb-1">
+            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span className="text-[10px] font-mono tracking-widest text-emerald-600 dark:text-emerald-400 font-bold uppercase">
+              DEFENSE GRID ACTIVE // REAL-TIME INGESTION
+            </span>
+          </div>
+          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground uppercase font-code">
+            COMMAND DASHBOARD // TELEMETRY
           </h2>
-          <p className="text-muted-foreground mt-1">
-            Real-time threat landscape and system status.
+          <p className="text-muted-foreground mt-1 font-mono text-xs tracking-wider">
+            Continuous threat surveillance, sensor honeypots, and fleet telemetry stream.
           </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <div className="telemetry-chip">
+            <span className="text-muted-foreground">SENSORS:</span>
+            <span className="text-foreground font-bold">12 ONLINE</span>
+          </div>
+          <div className="telemetry-chip">
+            <span className="text-muted-foreground">LATENCY:</span>
+            <span className="text-foreground font-bold">24ms</span>
+          </div>
         </div>
       </div>
       
       {/* Top Stats Row */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-150 fill-mode-both">
         <StatCard 
           title="Threat Score" 
           value={stats.threatScore}
@@ -110,10 +127,19 @@ export default function Dashboard() {
         />
       </div>
 
+      {/* Map & Countries Row */}
+      <div className="grid gap-4 md:grid-cols-1 lg:grid-cols-3 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-300 fill-mode-both">
+        <div className="lg:col-span-2 min-h-[400px]">
+          <GlobalThreatMap data={activity.countriesData} />
+        </div>
+        <div className="lg:col-span-1">
+          <CountriesChart data={activity.countriesData} />
+        </div>
+      </div>
+
       {/* Charts & Activity Row */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-6">
+      <div className="grid gap-4 md:grid-cols-1 lg:grid-cols-2 animate-in fade-in slide-in-from-bottom-8 duration-700 delay-500 fill-mode-both">
         <ThreatChart data={activity.chartData} />
-        <CountriesChart data={activity.countriesData} />
         <ActivityFeed activities={liveActivities} />
       </div>
     </div>

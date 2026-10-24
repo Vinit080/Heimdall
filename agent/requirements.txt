@@ -1,0 +1,5 @@
+psutil
+requests
+watchdog
+python-socketio
+websocket-client

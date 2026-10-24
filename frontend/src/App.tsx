@@ -5,13 +5,20 @@ import Dashboard from '@/pages/Dashboard'
 import CasesList from '@/pages/cases/CasesList'
 import CaseDetail from '@/pages/cases/CaseDetail'
 import ThreatFeed from '@/pages/threats/ThreatFeed'
-import CveDatabase from '@/pages/intelligence/CveDatabase'
 import MitreMatrix from '@/pages/intelligence/MitreMatrix'
-import PhishingAnalysis from '@/pages/intelligence/PhishingAnalysis'
 import HoneypotDashboard from '@/pages/intelligence/HoneypotDashboard'
+import CyberGlobe from '@/pages/intelligence/CyberGlobe'
+import FleetManager from '@/pages/intelligence/FleetManager'
+import VirtualSoc from '@/pages/intelligence/VirtualSoc'
+import ThreatHunt from '@/pages/hunting/ThreatHunt'
+import Sandbox from '@/pages/Sandbox'
+import AttackGraph from '@/pages/intelligence/AttackGraph'
 import Login from '@/pages/auth/Login'
 import Register from '@/pages/auth/Register'
 import ProtectedRoute from '@/components/ProtectedRoute'
+import ApiKeys from '@/pages/settings/ApiKeys'
+import AdminPanel from '@/pages/settings/AdminPanel'
+import Integrations from '@/pages/settings/Integrations'
 
 const queryClient = new QueryClient()
 
@@ -30,10 +37,17 @@ function App() {
               <Route path="cases" element={<CasesList />} />
               <Route path="cases/:id" element={<CaseDetail />} />
               <Route path="intelligence/iocs" element={<ThreatFeed />} />
-              <Route path="intelligence/cve" element={<CveDatabase />} />
               <Route path="intelligence/mitre" element={<MitreMatrix />} />
-              <Route path="intelligence/ai-analysis" element={<PhishingAnalysis />} />
+              <Route path="intelligence/graph" element={<AttackGraph />} />
               <Route path="intelligence/honeypot" element={<HoneypotDashboard />} />
+              <Route path="intelligence/fleet" element={<FleetManager />} />
+              <Route path="intelligence/virtual-soc" element={<VirtualSoc />} />
+              <Route path="intelligence/map" element={<CyberGlobe />} />
+              <Route path="intelligence/sandbox" element={<Sandbox />} />
+              <Route path="hunting" element={<ThreatHunt />} />
+              <Route path="settings/api-keys" element={<ApiKeys />} />
+              <Route path="settings/integrations" element={<Integrations />} />
+              <Route path="settings/admin" element={<AdminPanel />} />
             </Route>
           </Route>
         </Routes>
