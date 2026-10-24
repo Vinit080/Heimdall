@@ -48,6 +48,11 @@ def resolve_database_uri(env_var_name, fallback_filename):
             else:
                 db_url = f"{scheme}://{u}:{p_quoted}@{host_and_db}"
 
+    # Supabase connection pooler requires SSL connection
+    if ("supabase.com" in db_url or "supabase.co" in db_url) and "sslmode=" not in db_url:
+        sep = "&" if "?" in db_url else "?"
+        db_url += f"{sep}sslmode=require"
+
     return db_url
 
 

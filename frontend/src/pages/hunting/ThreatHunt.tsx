@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Terminal, Search, Clock, Download, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import api from '@/services/api';
@@ -15,6 +15,10 @@ export default function ThreatHunt() {
   const [results, setResults] = useState<HuntEvent[]>([]);
   const [loading, setLoading] = useState(false);
   const [scanned, setScanned] = useState(0);
+
+  useEffect(() => {
+    handleHunt('index=honeypot action=blocked');
+  }, []);
 
   const handleHunt = async (overrideQuery?: string) => {
     const q = overrideQuery !== undefined ? overrideQuery : query;
