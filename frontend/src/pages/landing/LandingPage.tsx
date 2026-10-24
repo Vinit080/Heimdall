@@ -19,6 +19,7 @@ import {
 import { useAuthStore } from '@/store/authStore';
 import api from '@/services/api';
 import { openCookiePreferences } from '@/components/common/CookieConsentBanner';
+import { getSocketUrl } from '@/utils/socketUrl';
 
 const FOUNDING_ENGINEERS = [
   {
@@ -112,7 +113,7 @@ export default function LandingPage() {
     // 2. Real-time interception via WebSockets
     let socket: any;
     import('socket.io-client').then(({ io }) => {
-      const socketUrl = import.meta.env.VITE_SOCKET_URL || (import.meta.env.VITE_API_BASE_URL ? new URL(import.meta.env.VITE_API_BASE_URL).origin : window.location.origin);
+      const socketUrl = getSocketUrl();
       socket = io(socketUrl, { path: '/socket.io/' });
       socket.on('new_threat_log', (log: any) => {
         const destPort = log.destination_port || 443;

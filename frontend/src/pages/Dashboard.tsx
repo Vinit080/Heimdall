@@ -7,6 +7,7 @@ import { GlobalThreatMap } from '@/components/dashboard/GlobalThreatMap';
 import { ShieldAlert, ShieldCheck, Activity, Globe, Loader2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { io, Socket } from 'socket.io-client';
+import { getSocketUrl } from '@/utils/socketUrl';
 
 export default function Dashboard() {
   const { data: stats, isLoading: statsLoading, isError: statsError } = useDashboardStats();
@@ -21,9 +22,7 @@ export default function Dashboard() {
   }, [activity]);
 
   useEffect(() => {
-    // Use relative URL - Nginx proxies /socket.io/ to the backend in production.
-    // In local dev, VITE_SOCKET_URL can be set to http://localhost:5000
-    const socketUrl = import.meta.env.VITE_SOCKET_URL || window.location.origin;
+    const socketUrl = getSocketUrl();
     const socket: Socket = io(socketUrl, { path: '/socket.io/' });
     
     socket.on('connect', () => {

@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import Globe from 'react-globe.gl';
 import { Radio, Crosshair } from 'lucide-react';
 import api from '@/services/api';
+import { getSocketUrl } from '@/utils/socketUrl';
 
 const COUNTRY_COORDS: Record<string, { lat: number; lng: number }> = {
   US: { lat: 37.0902, lng: -95.7129 },
@@ -52,7 +53,7 @@ export default function CyberGlobe() {
 
     let socket: any;
     import('socket.io-client').then((io) => {
-      const socketUrl = import.meta.env.VITE_SOCKET_URL || (import.meta.env.VITE_API_BASE_URL ? new URL(import.meta.env.VITE_API_BASE_URL).origin : window.location.origin);
+      const socketUrl = getSocketUrl();
       socket = io.default(socketUrl, { path: '/socket.io/' });
       
       socket.on('new_threat', (data: any) => {

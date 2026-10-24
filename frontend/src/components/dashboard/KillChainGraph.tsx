@@ -9,6 +9,7 @@ import {
 } from '@xyflow/react';
 import type { Node, Edge } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
+import { getSocketUrl } from '@/utils/socketUrl';
 
 // Custom Nodes can be styled, for now we will use default nodes but styled through properties
 const initialNodes: Node[] = [
@@ -32,7 +33,7 @@ export default function KillChainGraph() {
     // We import socket.io inside useEffect to ensure it only runs on client
     import('socket.io-client').then((io) => {
       // Connect to the Flask backend using configured socket/api url
-      const socketUrl = import.meta.env.VITE_SOCKET_URL || (import.meta.env.VITE_API_BASE_URL ? new URL(import.meta.env.VITE_API_BASE_URL).origin : window.location.origin);
+      const socketUrl = getSocketUrl();
       const socket = io.default(socketUrl, { path: '/socket.io/' });
       
       socket.on('new_threat', (data: any) => {

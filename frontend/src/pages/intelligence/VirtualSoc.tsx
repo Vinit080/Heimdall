@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { io, Socket } from 'socket.io-client';
 import api from '../../services/api';
+import { getSocketUrl } from '../../utils/socketUrl';
 
 type AgentState = 'IDLE' | 'WORKING' | 'DONE';
 type DefconLevel = 5 | 4 | 3 | 2 | 1;
@@ -827,7 +828,7 @@ export default function VirtualSoc() {
     const edrInterval = setInterval(fetchEDR, 6000);
     const dbInterval = setInterval(fetchDbStats, 10000);
 
-    const socketURL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api').replace('/api', '');
+    const socketURL = getSocketUrl();
     const socket = io(socketURL, { transports: ['websocket', 'polling'] });
     socketRef.current = socket;
 

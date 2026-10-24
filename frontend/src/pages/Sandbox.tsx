@@ -5,6 +5,7 @@ import 'xterm/css/xterm.css';
 import { io, Socket } from 'socket.io-client';
 import { Shield, Terminal as TerminalIcon, Play, Square, AlertTriangle, Globe } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { getSocketUrl } from '@/utils/socketUrl';
 
 const Sandbox: React.FC = () => {
   const terminalRef = useRef<HTMLDivElement>(null);
@@ -106,7 +107,7 @@ const Sandbox: React.FC = () => {
     xtermRef.current?.focus();
     xtermRef.current?.writeln(`\r\n\x1b[1;33m[*] Routing sandboxed socket tunnel to ${ip}:${port}...\x1b[0m`);
     
-    const backendUrl = (import.meta.env.VITE_API_BASE_URL || window.location.origin).replace(/\/api\/?$/, '');
+    const backendUrl = getSocketUrl();
     const socket = io(backendUrl, {
       transports: ['websocket', 'polling']
     });
