@@ -1,8 +1,46 @@
 import os
+import re
 from dotenv import load_dotenv
 
 basedir = os.path.abspath(os.path.dirname(__file__))
 load_dotenv(os.path.join(basedir, '.env'))
+
+
+def resolve_database_uri(env_var_name, fallback_filename):
+    """
+    Resolves the database URI, automatically converting direct Supabase hosts
+    (which resolve only to IPv6) to their IPv4 Connection Pooler equivalent.
+    """
+    db_url = os.environ.get(env_var_name)
+    if not db_url and env_var_name == 'DEV_DATABASE_URL':
+        db_url = os.environ.get('DATABASE_URL')
+    if not db_url and env_var_name == 'DATABASE_URL':
+        db_url = os.environ.get('DEV_DATABASE_URL')
+    if not db_url:
+        return 'sqlite:///' + os.path.join(basedir, fallback_filename)
+
+    if db_url.startswith("postgres://"):
+        db_url = db_url.replace("postgres://", "postgresql://", 1)
+
+    # Supabase direct host (db.<ref>.supabase.co) only resolves to IPv6.
+    # Cloud runtimes like Render and standard IPv4 networks cannot reach IPv6.
+    # Translate to IPv4 Connection Pooler (Supavisor) automatically:
+    if "@db." in db_url and ".supabase.co" in db_url:
+        match = re.search(
+            r'postgresql://([^:]+):([^@]+)@db\.([a-zA-Z0-9_-]+)\.supabase\.co:?(\d+)?/(.*)',
+            db_url
+        )
+        if match:
+            u, p, ref, port, rest = match.groups()
+            user_part = f"{u}.{ref}" if "." not in u else u
+            region = "ap-northeast-2"  # Supabase project region
+            pooler_host = f"aws-0-{region}.pooler.supabase.com"
+            pooler_port = "5432"
+            db_url = (
+                f"postgresql://{user_part}:{p}@{pooler_host}:{pooler_port}/{rest}"
+            )
+
+    return db_url
 
 
 class Config:
@@ -11,6 +49,10 @@ class Config:
     ENCRYPTION_KEY = os.environ.get('ENCRYPTION_KEY')
     EDR_AGENT_KEY = os.environ.get('EDR_AGENT_KEY')
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+    SQLALCHEMY_ENGINE_OPTIONS = {
+        "pool_pre_ping": True,
+        "pool_recycle": 300,
+    }
     VIRUSTOTAL_API_KEY = os.environ.get('VIRUSTOTAL_API_KEY')
 
     @classmethod
@@ -24,9 +66,8 @@ class DevelopmentConfig(Config):
     JWT_SECRET_KEY = os.environ.get('JWT_SECRET_KEY') or 'dev-jwt-secret-threatnexus-456'
     ENCRYPTION_KEY = os.environ.get('ENCRYPTION_KEY') or b'sixkO4UjV5Fz_O_5X01n2vYmB87J4tE0WjBf9F4h8E0='
     EDR_AGENT_KEY = os.environ.get('EDR_AGENT_KEY') or 'dev-edr-agent-key'
-    SQLALCHEMY_DATABASE_URI = (
-        os.environ.get('DEV_DATABASE_URL')
-        or 'sqlite:///' + os.path.join(basedir, 'threatnexus-dev.db')
+    SQLALCHEMY_DATABASE_URI = resolve_database_uri(
+        'DEV_DATABASE_URL', 'threatnexus-dev.db'
     )
 
 
@@ -47,14 +88,9 @@ class ProductionConfig(Config):
     JWT_SECRET_KEY = os.environ.get('JWT_SECRET_KEY')
     ENCRYPTION_KEY = os.environ.get('ENCRYPTION_KEY')
     EDR_AGENT_KEY = os.environ.get('EDR_AGENT_KEY')
-
-    db_url = (
-        os.environ.get('DATABASE_URL')
-        or 'sqlite:///' + os.path.join(basedir, 'threatnexus.db')
+    SQLALCHEMY_DATABASE_URI = resolve_database_uri(
+        'DATABASE_URL', 'threatnexus.db'
     )
-    if db_url.startswith("postgres://"):
-        db_url = db_url.replace("postgres://", "postgresql://", 1)
-    SQLALCHEMY_DATABASE_URI = db_url
 
     @classmethod
     def init_app(cls, app):

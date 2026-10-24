@@ -43,6 +43,10 @@
   ],
   "rewrites": [
     {
+      "source": "/api/:path*",
+      "destination": "https://api.heimdall.bond/api/:path*"
+    },
+    {
       "source": "/((?!sitemap\\.xml|robots\\.txt|manifest\\.webmanifest|sw\\.js|favicon\\.svg|icons\\.svg|assets/|.*\\.[a-zA-Z0-9]+$).*)",
       "destination": "/index.html"
     }
