@@ -1,9 +1,9 @@
-name: Heimdall Render Keep-Alive Ping
+name: Heimdall Render & Supabase Keep-Alive Ping
 
 on:
   schedule:
     # Render free tier instances spin down after 15 minutes of inactivity.
-    # This runs every 10 minutes to keep the backend warm 24/7.
+    # This runs every 10 minutes to keep the backend warm and database pool primed 24/7.
     - cron: '*/10 * * * *'
   workflow_dispatch:
 
@@ -11,16 +11,18 @@ jobs:
   keep-warm:
     runs-on: ubuntu-latest
     steps:
-      - name: Ping Production Health Endpoint
+      - name: Ping Production Health & Database Status
         run: |
-          echo "Pinging Heimdall backend to maintain active memory state..."
-          RESPONSE=$(curl -s -w "\n%{http_code}" --max-time 45 https://api.heimdall.bond/api/health)
-          HTTP_STATUS=$(echo "$RESPONSE" | tail -n1)
-          BODY=$(echo "$RESPONSE" | head -n -1)
-          echo "Status: $HTTP_STATUS"
-          echo "Response: $BODY"
-          if [ "$HTTP_STATUS" -eq 200 ]; then
-            echo "Success: Heimdall Backend is warm and operational."
+          echo "Pinging Heimdall API Health..."
+          HEALTH_STATUS=$(curl -s -o /dev/null -w "%{http_code}" --retry 2 --retry-delay 5 --max-time 60 https://api.heimdall.bond/api/health)
+          echo "Health Check HTTP Status: $HEALTH_STATUS"
+
+          echo "Pinging Heimdall Support Status (primes Supabase DB connection pool)..."
+          SUPPORT_STATUS=$(curl -s -o /dev/null -w "%{http_code}" --retry 2 --retry-delay 5 --max-time 60 https://api.heimdall.bond/api/support/status)
+          echo "Support Check HTTP Status: $SUPPORT_STATUS"
+
+          if [ "$HEALTH_STATUS" -eq 200 ] && [ "$SUPPORT_STATUS" -eq 200 ]; then
+            echo "Success: Heimdall backend and Supabase pool are 100% warm and active."
           else
-            echo "Heimdall returned status $HTTP_STATUS."
+            echo "Warning: Response code mismatch ($HEALTH_STATUS, $SUPPORT_STATUS)"
           fi
