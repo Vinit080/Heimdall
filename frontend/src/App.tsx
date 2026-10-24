@@ -23,6 +23,7 @@ import TermsPage from '@/pages/legal/TermsPage'
 import PrivacyPage from '@/pages/legal/PrivacyPage'
 import DataUsagePage from '@/pages/legal/DataUsagePage'
 import SecurityDisclosurePage from '@/pages/legal/SecurityDisclosurePage'
+import UserAgreementPage from '@/pages/legal/UserAgreementPage'
 import CookieConsentBanner from '@/components/common/CookieConsentBanner'
 import ProtectedRoute from '@/components/ProtectedRoute'
 import ApiKeys from '@/pages/settings/ApiKeys'
@@ -60,6 +61,8 @@ function App() {
           <Route path="/preview" element={<LiveDemoPage />} />
           <Route path="/tools/ioc-lookup" element={<IocLookupPage />} />
           <Route path="/support" element={<HelpdeskPortal />} />
+          <Route path="/agreement" element={<UserAgreementPage />} />
+          <Route path="/eula" element={<UserAgreementPage />} />
           <Route path="/terms" element={<TermsPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="/data-usage" element={<DataUsagePage />} />

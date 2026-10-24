@@ -829,6 +829,8 @@ export default function LandingPage() {
 
           <div className="border-t border-border/40 pt-4 flex flex-col md:flex-row items-center justify-between gap-4 text-[10px]">
             <div className="flex flex-wrap items-center gap-4">
+              <Link to="/agreement" className="hover:text-foreground transition-colors uppercase">User Agreement</Link>
+              <span>•</span>
               <Link to="/terms" className="hover:text-foreground transition-colors uppercase">Terms &amp; Conditions</Link>
               <span>•</span>
               <Link to="/privacy" className="hover:text-foreground transition-colors uppercase">Privacy Policy</Link>

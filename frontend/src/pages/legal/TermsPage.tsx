@@ -218,6 +218,8 @@ export default function TermsPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-4 text-[11px]">
+            <Link to="/agreement" className="hover:text-foreground transition-colors uppercase">User Agreement</Link>
+            <span>•</span>
             <Link to="/terms" className="text-foreground underline uppercase">Terms of Service</Link>
             <span>•</span>
             <Link to="/privacy" className="hover:text-foreground transition-colors uppercase">Privacy Policy</Link>

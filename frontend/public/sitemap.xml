@@ -134,6 +134,12 @@
 
   <!-- Legal Declarations, Privacy & Security Disclosures -->
   <url>
+    <loc>https://www.heimdall.bond/agreement</loc>
+    <lastmod>2026-10-25</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://www.heimdall.bond/terms</loc>
     <lastmod>2026-10-25</lastmod>
     <changefreq>monthly</changefreq>

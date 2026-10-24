@@ -254,6 +254,8 @@ export default function PrivacyPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-4 text-[11px]">
+            <Link to="/agreement" className="hover:text-foreground transition-colors uppercase">User Agreement</Link>
+            <span>•</span>
             <Link to="/terms" className="hover:text-foreground transition-colors uppercase">Terms of Service</Link>
             <span>•</span>
             <Link to="/privacy" className="text-foreground underline uppercase">Privacy Policy</Link>

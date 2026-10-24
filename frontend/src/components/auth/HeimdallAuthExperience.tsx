@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { useAuthStore } from '@/store/authStore';
 import api from '@/services/api';
 import CyberSentinel3D from './CyberSentinel3D';
@@ -17,7 +17,8 @@ import {
   Activity, 
   Sun, 
   Moon, 
-  Lock 
+  Lock,
+  X
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
@@ -31,6 +32,8 @@ export default function HeimdallAuthExperience({ initialMode = 'login' }: Heimda
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [acceptedAgreement, setAcceptedAgreement] = useState(false);
+  const [showAgreementModal, setShowAgreementModal] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -117,6 +120,12 @@ export default function HeimdallAuthExperience({ initialMode = 'login' }: Heimda
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+
+    if (!acceptedAgreement) {
+      setError('Operator Clearance Halted: You must review and agree to the User Agreement and terms before enrolling.');
+      return;
+    }
+
     setLoading(true);
     try {
       await api.post('/auth/register', { username, email, password });
@@ -501,6 +510,60 @@ export default function HeimdallAuthExperience({ initialMode = 'login' }: Heimda
                   </p>
                 </div>
 
+                {/* Operator Agreement & Consent Checkbox */}
+                <div className="pt-1 space-y-2">
+                  <div className="flex items-start gap-2.5 p-2.5 rounded-sm bg-secondary/30 border border-border/80">
+                    <input
+                      id="accept_agreement"
+                      type="checkbox"
+                      checked={acceptedAgreement}
+                      onChange={(e) => setAcceptedAgreement(e.target.checked)}
+                      className="mt-0.5 h-3.5 w-3.5 rounded-xs accent-foreground bg-secondary border border-border cursor-pointer shrink-0"
+                    />
+                    <label
+                      htmlFor="accept_agreement"
+                      className="text-[11px] font-mono text-muted-foreground leading-relaxed cursor-pointer select-none"
+                    >
+                      I confirm and agree to the{' '}
+                      <Link
+                        to="/agreement"
+                        target="_blank"
+                        className="text-foreground underline hover:text-white"
+                      >
+                        User Agreement
+                      </Link>
+                      ,{' '}
+                      <Link
+                        to="/terms"
+                        target="_blank"
+                        className="text-foreground underline hover:text-white"
+                      >
+                        Terms
+                      </Link>
+                      , and{' '}
+                      <Link
+                        to="/privacy"
+                        target="_blank"
+                        className="text-foreground underline hover:text-white"
+                      >
+                        Privacy Policy
+                      </Link>
+                      , authorizing autonomous incident containment.
+                    </label>
+                  </div>
+
+                  <div className="flex items-center justify-between text-[10px] font-mono text-muted-foreground px-1">
+                    <span>MANDATORY CLEARANCE</span>
+                    <button
+                      type="button"
+                      onClick={() => setShowAgreementModal(true)}
+                      className="text-foreground hover:underline uppercase flex items-center gap-1 cursor-pointer"
+                    >
+                      <span>Review In-Terminal Summary</span>
+                    </button>
+                  </div>
+                </div>
+
                 <Button
                   type="submit"
                   disabled={loading || success}
@@ -560,6 +623,101 @@ export default function HeimdallAuthExperience({ initialMode = 'login' }: Heimda
           <span className="hover:text-foreground transition-colors cursor-pointer">API Uplink</span>
         </div>
       </footer>
+
+      {/* Interactive Operator Agreement Modal */}
+      {showAgreementModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
+          <div className="w-full max-w-xl bg-card border border-border/90 rounded-sm shadow-2xl p-6 font-mono space-y-4 max-h-[85vh] flex flex-col">
+            <div className="flex items-center justify-between pb-3 border-b border-border/80">
+              <div className="flex items-center gap-2">
+                <Shield className="w-4 h-4 text-emerald-400" />
+                <h3 className="font-bold text-xs uppercase tracking-wider text-foreground">
+                  OPERATOR USER AGREEMENT // EULA SUMMARY
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAgreementModal(false)}
+                className="text-muted-foreground hover:text-foreground text-xs p-1"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto space-y-3.5 pr-2 text-xs text-muted-foreground leading-relaxed font-sans">
+              <div className="p-3 rounded-sm bg-secondary/40 border border-border/80 font-mono text-[11px] text-foreground">
+                MANDATORY CLAUSES FOR ENROLLING SOC OPERATORS &amp; ENDPOINT ASSETS
+              </div>
+
+              <div>
+                <h4 className="font-bold font-mono text-xs uppercase text-foreground mb-1">
+                  1. Authorized Defensive Access
+                </h4>
+                <p>
+                  You certify that you have written authorization to deploy sensors and monitor assets on your enrolled domains. Malicious deployment or unauthorized reconnaissance is strictly prohibited and grounds for immediate termination.
+                </p>
+              </div>
+
+              <div>
+                <h4 className="font-bold font-mono text-xs uppercase text-foreground mb-1">
+                  2. Autonomous Remediation Authorization
+                </h4>
+                <p>
+                  You explicitly authorize Heimdall to execute sub-second containment actions, including automated firewall blackholing, process termination, and host quarantine upon detection of verified cyber attack vectors.
+                </p>
+              </div>
+
+              <div>
+                <h4 className="font-bold font-mono text-xs uppercase text-foreground mb-1">
+                  3. Telemetry Processing &amp; Encrypted Transport
+                </h4>
+                <p>
+                  All sensor telemetry is encrypted in transit via TLS 1.3. Heimdall does not inspect decrypted TLS message bodies. Anonymized threat indicators enter our collective defense feed to protect participating networks.
+                </p>
+              </div>
+
+              <div>
+                <h4 className="font-bold font-mono text-xs uppercase text-foreground mb-1">
+                  4. Safe Harbor Directive
+                </h4>
+                <p>
+                  Defensive security research conducted in good faith is protected under our Safe Harbor commitment. Coordinated vulnerability reports are handled under an explicit 48-hour response SLA.
+                </p>
+              </div>
+            </div>
+
+            <div className="pt-3 border-t border-border/80 flex flex-col sm:flex-row items-center justify-between gap-3 font-mono text-xs">
+              <Link
+                to="/agreement"
+                target="_blank"
+                className="text-muted-foreground hover:text-foreground underline text-[11px]"
+              >
+                Read Complete Legal Text &rarr;
+              </Link>
+              <div className="flex items-center gap-2 w-full sm:w-auto">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setShowAgreementModal(false)}
+                  className="h-8 text-xs cursor-pointer flex-1 sm:flex-initial"
+                >
+                  DISMISS
+                </Button>
+                <Button
+                  type="button"
+                  onClick={() => {
+                    setAcceptedAgreement(true);
+                    setShowAgreementModal(false);
+                  }}
+                  className="h-8 text-xs bg-white text-black hover:bg-slate-200 cursor-pointer flex-1 sm:flex-initial font-bold"
+                >
+                  ACCEPT &amp; CONFIRM
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
