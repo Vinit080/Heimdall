@@ -1,5 +1,6 @@
 from app import db
 from datetime import datetime, timezone
+from app.models.role import Role
 
 
 class User(db.Model):
@@ -13,6 +14,8 @@ class User(db.Model):
     password_hash = db.Column(db.String(128), nullable=False)
     # Roles: Admin, Security Analyst, User
     role = db.Column(db.String(20), nullable=False, default='User')
+    role_id = db.Column(db.Integer, db.ForeignKey('roles.id'), nullable=True)
+    assigned_role = db.relationship('Role', backref=db.backref('users', lazy=True))
     created_at = db.Column(
         db.DateTime, default=lambda: datetime.now(timezone.utc)
     )

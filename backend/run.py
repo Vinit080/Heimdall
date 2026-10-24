@@ -6,6 +6,8 @@ app = create_app(os.getenv('FLASK_CONFIG') or 'default')
 with app.app_context():
     try:
         db.create_all()
+        db.session.execute(db.text("ALTER TABLE users ADD COLUMN IF NOT EXISTS role_id INTEGER REFERENCES roles(id)"))
+        db.session.commit()
     except Exception as e:
         app.logger.warning(f"Startup db.create_all notice: {e}")
 

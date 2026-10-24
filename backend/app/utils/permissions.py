@@ -17,4 +17,12 @@ ROLE_PERMISSIONS = {
 }
 
 def get_role_permissions(role_name):
+    """Retrieve permissions dynamically from database, falling back to static map."""
+    try:
+        from app.models.role import Role
+        role = Role.query.filter_by(name=role_name).first()
+        if role and role.permissions:
+            return [p.slug for p in role.permissions]
+    except Exception:
+        pass
     return ROLE_PERMISSIONS.get(role_name, [])

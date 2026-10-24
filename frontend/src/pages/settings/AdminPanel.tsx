@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '@/services/api';
 import { Button } from '@/components/ui/button';
-import { ShieldAlert, Users, Activity, Trash2, Shield, User as UserIcon, Server, AlertTriangle, Lock, Smartphone, LogOut, Cpu, HardDrive, Wifi } from 'lucide-react';
+import { ShieldAlert, Users, Activity, Trash2, Shield, User as UserIcon, Server, AlertTriangle, Lock, Smartphone, LogOut, Cpu, HardDrive, Wifi, Plus, Check, CheckSquare, Square, Edit3 } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import { Navigate } from 'react-router-dom';
 // @ts-ignore
@@ -59,10 +59,35 @@ interface UserSession {
   last_active: string;
 }
 
+interface Role {
+  id: number;
+  name: string;
+  description: string;
+  is_system: boolean;
+  permissions: string[];
+  created_at: string;
+}
+
+interface Permission {
+  id: number;
+  slug: string;
+  name: string;
+  category: string;
+  description: string;
+}
+
 export default function AdminPanel() {
   const queryClient = useQueryClient();
   const { user } = useAuthStore();
-  const [activeTab, setActiveTab] = useState<'users' | 'audit' | 'health' | 'errors' | 'security'>('users');
+  const [activeTab, setActiveTab] = useState<'users' | 'roles' | 'audit' | 'health' | 'errors' | 'security'>('users');
+  
+  // RBAC States
+  const [isCreatingRole, setIsCreatingRole] = useState(false);
+  const [newRoleName, setNewRoleName] = useState('');
+  const [newRoleDesc, setNewRoleDesc] = useState('');
+  const [selectedPerms, setSelectedPerms] = useState<string[]>([]);
+  const [editingRoleId, setEditingRoleId] = useState<number | null>(null);
+  const [editPerms, setEditPerms] = useState<string[]>([]);
   
   // MFA States
   const [mfaSetup, setMfaSetup] = useState<{ secret: string, provisioning_uri: string } | null>(null);
@@ -168,16 +193,59 @@ export default function AdminPanel() {
     }
   });
 
+  const { data: roles = [] } = useQuery<Role[]>({
+    queryKey: ['adminRoles'],
+    queryFn: async () => (await api.get('/admin/roles')).data
+  });
+
+  const { data: permissions = [] } = useQuery<Permission[]>({
+    queryKey: ['adminPermissions'],
+    queryFn: async () => (await api.get('/admin/permissions')).data
+  });
+
+  const createRoleMutation = useMutation({
+    mutationFn: async (payload: { name: string; description: string; permissions: string[] }) => {
+      return (await api.post('/admin/roles', payload)).data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['adminRoles'] });
+      setIsCreatingRole(false);
+      setNewRoleName('');
+      setNewRoleDesc('');
+      setSelectedPerms([]);
+    }
+  });
+
+  const updateRolePermissionsMutation = useMutation({
+    mutationFn: async ({ id, permissions, description }: { id: number; permissions?: string[]; description?: string }) => {
+      return (await api.put(`/admin/roles/${id}`, { permissions, description })).data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['adminRoles'] });
+      setEditingRoleId(null);
+    }
+  });
+
+  const deleteCustomRoleMutation = useMutation({
+    mutationFn: async (id: number) => {
+      return (await api.delete(`/admin/roles/${id}`)).data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['adminRoles'] });
+    }
+  });
+
   if (user?.role !== 'Admin') {
     return <Navigate to="/dashboard" replace />;
   }
 
   const tabs = [
     { id: 'users', label: 'Operator Directory', icon: Users, tag: '// 01 USERS' },
-    { id: 'audit', label: 'Audit Trail', icon: Activity, tag: '// 02 AUDIT' },
-    { id: 'health', label: 'Telemetry & Health', icon: Server, tag: '// 03 HEALTH' },
-    { id: 'errors', label: 'Exception Logs', icon: AlertTriangle, tag: '// 04 ERRORS' },
-    { id: 'security', label: 'Security & 2FA', icon: Lock, tag: '// 05 SEC' },
+    { id: 'roles', label: 'Supabase RBAC Matrix', icon: Shield, tag: '// 02 RBAC' },
+    { id: 'audit', label: 'Audit Trail', icon: Activity, tag: '// 03 AUDIT' },
+    { id: 'health', label: 'Telemetry & Health', icon: Server, tag: '// 04 HEALTH' },
+    { id: 'errors', label: 'Exception Logs', icon: AlertTriangle, tag: '// 05 ERRORS' },
+    { id: 'security', label: 'Security & 2FA', icon: Lock, tag: '// 06 SEC' },
   ] as const;
 
   return (
@@ -275,9 +343,17 @@ export default function AdminPanel() {
                         onChange={(e) => updateRoleMutation.mutate({ id: u.id, role: e.target.value })}
                         disabled={user.id === u.id}
                       >
-                        <option value="User" className="bg-background">User</option>
-                        <option value="Security Analyst" className="bg-background">Security Analyst</option>
-                        <option value="Admin" className="bg-background">Admin</option>
+                        {roles.length > 0 ? (
+                          roles.map(r => (
+                            <option key={r.id} value={r.name} className="bg-background">{r.name}</option>
+                          ))
+                        ) : (
+                          <>
+                            <option value="User" className="bg-background">User</option>
+                            <option value="Security Analyst" className="bg-background">Security Analyst</option>
+                            <option value="Admin" className="bg-background">Admin</option>
+                          </>
+                        )}
                       </select>
                     </td>
                     <td className="py-3 px-4 text-muted-foreground">
@@ -302,6 +378,302 @@ export default function AdminPanel() {
                 ))}
               </tbody>
             </table>
+          </div>
+        </div>
+      )}
+
+      {/* Supabase RBAC Matrix Tab */}
+      {activeTab === 'roles' && (
+        <div className="space-y-6">
+          {/* Top RBAC Stats & Controls */}
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            <div>
+              <h3 className="text-sm font-bold font-code uppercase tracking-wider text-foreground flex items-center gap-2">
+                <Shield className="w-4 h-4 text-cyan-400" />
+                Supabase Dynamic RBAC Registry
+              </h3>
+              <p className="text-xs text-muted-foreground font-mono mt-0.5">
+                Roles and granular permissions stored and enforced in Supabase PostgreSQL.
+              </p>
+            </div>
+            <Button
+              onClick={() => {
+                setIsCreatingRole(true);
+                setSelectedPerms([]);
+                setNewRoleName('');
+                setNewRoleDesc('');
+              }}
+              className="bg-primary/90 hover:bg-primary text-primary-foreground text-xs font-code uppercase flex items-center gap-1.5 h-8"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Create Custom Role</span>
+            </Button>
+          </div>
+
+          {/* Create Custom Role Drawer / Card */}
+          {isCreatingRole && (
+            <div className="tactical-corner glass-panel p-5 border border-primary/40 bg-secondary/15 space-y-4 animate-in fade-in">
+              <div className="flex items-center justify-between pb-3 border-b border-border/60">
+                <h4 className="text-xs font-bold font-code uppercase text-primary tracking-wider flex items-center gap-2">
+                  <Plus className="w-4 h-4 text-primary" />
+                  Define New Enterprise Role
+                </h4>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setIsCreatingRole(false)}
+                  className="h-6 text-xs text-muted-foreground hover:text-foreground"
+                >
+                  Cancel
+                </Button>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-[11px] font-code uppercase text-muted-foreground mb-1">
+                    Role Title *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Incident Lead Investigator"
+                    value={newRoleName}
+                    onChange={(e) => setNewRoleName(e.target.value)}
+                    className="w-full px-3 py-1.5 bg-background border border-border/80 rounded text-xs font-mono text-foreground focus:border-primary outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-code uppercase text-muted-foreground mb-1">
+                    Description
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Authorized to quarantine hosts and triage cases"
+                    value={newRoleDesc}
+                    onChange={(e) => setNewRoleDesc(e.target.value)}
+                    className="w-full px-3 py-1.5 bg-background border border-border/80 rounded text-xs font-mono text-foreground focus:border-primary outline-none"
+                  />
+                </div>
+              </div>
+
+              {/* Permission Checkbox Selector grouped by Category */}
+              <div>
+                <label className="block text-[11px] font-code uppercase text-muted-foreground mb-2">
+                  Assign Granular Clearances ({selectedPerms.length} selected)
+                </label>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-60 overflow-y-auto p-3 bg-background/50 rounded border border-border/60">
+                  {permissions.map((p) => {
+                    const isChecked = selectedPerms.includes(p.slug);
+                    return (
+                      <div
+                        key={p.id}
+                        onClick={() => {
+                          setSelectedPerms((prev) =>
+                            isChecked ? prev.filter((s) => s !== p.slug) : [...prev, p.slug]
+                          );
+                        }}
+                        className={`p-2.5 rounded border text-xs cursor-pointer transition-all flex items-start gap-2.5 ${
+                          isChecked
+                            ? 'bg-primary/10 border-primary/50 text-foreground'
+                            : 'bg-secondary/10 border-border/40 text-muted-foreground hover:border-border'
+                        }`}
+                      >
+                        {isChecked ? (
+                          <CheckSquare className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+                        ) : (
+                          <Square className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5" />
+                        )}
+                        <div>
+                          <div className="font-code font-bold text-xs">{p.name}</div>
+                          <div className="text-[10px] text-muted-foreground font-mono">{p.description}</div>
+                          <span className="text-[9px] font-mono text-primary/80 mt-1 block">
+                            [{p.slug}]
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setIsCreatingRole(false)}
+                  className="text-xs font-code uppercase h-8"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  size="sm"
+                  disabled={!newRoleName.trim() || createRoleMutation.isPending}
+                  onClick={() =>
+                    createRoleMutation.mutate({
+                      name: newRoleName.trim(),
+                      description: newRoleDesc.trim(),
+                      permissions: selectedPerms,
+                    })
+                  }
+                  className="bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-code uppercase h-8"
+                >
+                  {createRoleMutation.isPending ? 'Saving...' : 'Deploy Role to Supabase'}
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {/* Roles List Table */}
+          <div className="tactical-corner glass-panel overflow-hidden border border-border/80 flex flex-col">
+            <div className="p-3.5 border-b border-border/60 bg-secondary/30 dark:bg-secondary/15 flex justify-between items-center">
+              <span className="text-xs font-bold font-code uppercase tracking-widest text-foreground">
+                Configured Clearances ({roles.length} Roles)
+              </span>
+              <span className="text-[11px] font-code text-muted-foreground">Postgres Table: public.roles</span>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm font-mono text-xs">
+                <thead className="bg-secondary/20 dark:bg-secondary/10 border-b border-border/60 text-[11px] uppercase tracking-widest text-muted-foreground font-code">
+                  <tr>
+                    <th className="py-2.5 px-4 font-medium">Role Identifier</th>
+                    <th className="py-2.5 px-4 font-medium">Scope Description</th>
+                    <th className="py-2.5 px-4 font-medium">Clearances</th>
+                    <th className="py-2.5 px-4 font-medium">Type</th>
+                    <th className="py-2.5 px-4 font-medium text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border/40">
+                  {roles.map((r) => {
+                    const isEditing = editingRoleId === r.id;
+                    return (
+                      <tr key={r.id} className="hover:bg-secondary/20 transition-colors">
+                        <td className="py-3 px-4 font-code font-bold text-foreground">
+                          {r.name}
+                        </td>
+                        <td className="py-3 px-4 text-muted-foreground text-xs max-w-xs truncate">
+                          {r.description || 'No description provided'}
+                        </td>
+                        <td className="py-3 px-4">
+                          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/20 text-[11px] font-mono">
+                            <Shield className="w-3 h-3" />
+                            {r.permissions.length} Permissions
+                          </span>
+                        </td>
+                        <td className="py-3 px-4">
+                          {r.is_system ? (
+                            <span className="text-[10px] uppercase font-code tracking-wider px-2 py-0.5 rounded bg-cyan-950/60 text-cyan-400 border border-cyan-800">
+                              System Core
+                            </span>
+                          ) : (
+                            <span className="text-[10px] uppercase font-code tracking-wider px-2 py-0.5 rounded bg-emerald-950/60 text-emerald-400 border border-emerald-800">
+                              Custom Role
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-3 px-4 text-right space-x-2">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-7 text-xs font-code uppercase text-primary hover:bg-primary/10"
+                            onClick={() => {
+                              if (isEditing) {
+                                setEditingRoleId(null);
+                              } else {
+                                setEditingRoleId(r.id);
+                                setEditPerms(r.permissions);
+                              }
+                            }}
+                          >
+                            <Edit3 className="w-3.5 h-3.5 mr-1" />
+                            {isEditing ? 'Close' : 'Edit'}
+                          </Button>
+                          {!r.is_system && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="text-red-500 hover:text-red-600 hover:bg-red-500/10 h-7 text-xs font-code uppercase"
+                              onClick={() => {
+                                if (window.confirm(`Delete custom role '${r.name}'?`)) {
+                                  deleteCustomRoleMutation.mutate(r.id);
+                                }
+                              }}
+                            >
+                              <Trash2 className="w-3.5 h-3.5 mr-1" /> Delete
+                            </Button>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            {/* In-place Permissions Editor when a role is expanded */}
+            {editingRoleId && (
+              <div className="p-4 bg-secondary/15 border-t border-border/80 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h4 className="text-xs font-bold font-code uppercase text-foreground">
+                    Modifying Clearances for:{' '}
+                    <span className="text-primary font-bold">
+                      {roles.find((r) => r.id === editingRoleId)?.name}
+                    </span>
+                  </h4>
+                  <div className="flex gap-2">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setEditingRoleId(null)}
+                      className="h-7 text-xs font-code uppercase"
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      size="sm"
+                      onClick={() =>
+                        updateRolePermissionsMutation.mutate({
+                          id: editingRoleId,
+                          permissions: editPerms,
+                        })
+                      }
+                      disabled={updateRolePermissionsMutation.isPending}
+                      className="h-7 text-xs font-code uppercase bg-primary text-primary-foreground"
+                    >
+                      {updateRolePermissionsMutation.isPending ? 'Saving...' : 'Commit Changes to Supabase'}
+                    </Button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 max-h-60 overflow-y-auto p-2 bg-background/60 rounded border border-border/60">
+                  {permissions.map((p) => {
+                    const isSelected = editPerms.includes(p.slug);
+                    return (
+                      <div
+                        key={p.id}
+                        onClick={() => {
+                          setEditPerms((prev) =>
+                            isSelected ? prev.filter((s) => s !== p.slug) : [...prev, p.slug]
+                          );
+                        }}
+                        className={`p-2 rounded border text-xs cursor-pointer transition-all flex items-center justify-between ${
+                          isSelected
+                            ? 'bg-primary/10 border-primary/50 text-foreground'
+                            : 'bg-secondary/10 border-border/40 text-muted-foreground'
+                        }`}
+                      >
+                        <span className="font-code text-xs">{p.name}</span>
+                        {isSelected ? (
+                          <Check className="w-3.5 h-3.5 text-primary" />
+                        ) : (
+                          <Plus className="w-3.5 h-3.5 text-muted-foreground" />
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}
