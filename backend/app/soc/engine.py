@@ -52,6 +52,8 @@ def field(data,key,size=160):
     value=data.get(key,"")
     if not isinstance(value,str) or len(value)>size or not value.isprintable():
         raise ValueError("Invalid "+key)
+    if re.search(r"(?i)\b(?:password|secret|token|api[_-]?key|authorization)\s*[:=]|\bbearer\s+",value):
+        return "[redacted]"
     return value.strip()
 
 
@@ -59,6 +61,8 @@ def normalize(data,source,provenance):
     if not isinstance(data,dict) or len(json.dumps(data))>32768:
         raise ValueError("Invalid record")
     action=field(data,"action",100)
+    if action=="ioc.match":
+        raise ValueError("Reserved derived action")
     severity=field(data,"severity").title() or "Info"
     if not re.fullmatch(r"[a-z0-9_.-]+",action) or severity not in SEVERITIES:
         raise ValueError("Unknown severity or invalid action")
@@ -70,7 +74,7 @@ def normalize(data,source,provenance):
     for k in ("src","dst"):
         value=field(data,k,45)
         norm[k]=str(ipaddress.ip_address(value)) if value else ""
-    if source.kind=="endpoint" and norm["host"]!=source.name:
+    if provenance=="live" and source.kind=="endpoint" and norm["host"]!=source.name:
         raise ValueError("Endpoint mismatch")
     entity=norm["src"] if action in ("auth.failure","deception.touch") else norm["host"]
     entity=entity or norm["host"] or norm["user"] or norm["indicator"] or norm["src"]
@@ -86,7 +90,7 @@ def normalize(data,source,provenance):
     for k in allowed:
         if k in meta:
             details[k]=field(meta,k,2000)
-    raw={k:v for k,v in data.items() if k in {*norm,"action","severity","category","outcome","timestamp","event_id"}}
+    raw={k:field(data,k,255) for k in data.keys() & {*norm,"action","severity","category","outcome","timestamp","event_id"}}
     raw["details"]=details
     upstream=field(data,"event_id")
     key=upstream or json.dumps(raw,sort_keys=True)
@@ -142,7 +146,8 @@ def process(source,records,provenance):
             continue
         if event.fingerprint in batch:
             result["duplicates"]+=1
-        batch[event.fingerprint]=event
+        else:
+            batch[event.fingerprint]=event
     if batch:
         existing=db.session.scalars(select(Event.fingerprint).where(Event.fingerprint.in_(batch.keys())))
         for fingerprint in existing:

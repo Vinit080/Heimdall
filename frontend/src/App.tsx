@@ -10,9 +10,11 @@ import {Workflow,FileText,Inbox} from 'lucide-react'
 import Overview from './soc/Overview'
 import Queue from './soc/Queue'
 import {SettingsPage,Rules,Sources} from './soc/Admin'
+import {FlaskConical} from 'lucide-react'
+const Lab=lazy(()=>import('./soc/Lab'))
 const Case=lazy(()=>import('./soc/Case'))
 const groups=[
- ['Operations',['overview','Overview',LayoutDashboard],['alerts','Alert Center',Siren],['incidents','Incidents',Layers3],['events','Event Explorer',Logs],['hunting','Threat Hunting',ScanSearch]],
+ ['Operations',['overview','Overview',LayoutDashboard],['alerts','Alert Center',Siren],['incidents','Incidents',Layers3],['events','Event Explorer',Logs],['hunting','Threat Hunting',ScanSearch],['demo-lab','Demo Lab',FlaskConical]],
  ['Threat Intelligence',['intelligence','Intelligence Hub',Radar],['attack-matrix','MITRE ATT&CK',Network],['vulnerabilities','Vulnerabilities',Bug]],
  ['Infrastructure',['endpoints','Endpoints',Monitor],['deception','Deception',Radio],['phishing','Phishing Analysis',Mail],['sources','Data Sources',Database]],
  ['Response',['playbooks','Playbooks',Workflow],['tickets','Support Intake',Inbox],['reports','Reports',FileText]],
@@ -63,7 +65,7 @@ function Shell({user,demo}:{user:RecordData,demo:boolean}){
  <main key={page} className="workspace"><Suspense fallback={<div className="skeleton">Loading…</div>}>
  <Routes><Route path="/" element={<Navigate replace to={home}/>}/><Route path="/login" element={<Navigate replace to={home}/>}/>
  {Object.entries(redirects).map(([old,path])=><Route key={old} path={old} element={<Navigate replace to={'/'+path}/>}/>)}
- <Route path="playbooks" element={<Playbooks/>}/><Route path="tickets" element={<Intake tickets/>}/><Route path="reports" element={<Reports/>}/><Route path="notifications" element={<Intake/>}/><Route path="overview" element={<Overview/>}/><Route path="rules" element={<Rules/>}/><Route path="sources" element={<Sources/>}/><Route path="settings" element={<SettingsPage/>}/>
+ <Route path="playbooks" element={<Playbooks/>}/><Route path="tickets" element={<Intake tickets/>}/><Route path="reports" element={<Reports/>}/><Route path="notifications" element={<Intake/>}/>{demo&&<Route path="demo-lab" element={<Lab/>}/>}<Route path="overview" element={<Overview/>}/><Route path="rules" element={<Rules/>}/><Route path="sources" element={<Sources/>}/><Route path="settings" element={<SettingsPage/>}/>
  <Route path="endpoints/:id?" element={<Endpoints/>}/><Route path="intelligence" element={<Intel/>}/><Route path="attack-matrix" element={<Matrix/>}/><Route path="vulnerabilities" element={<Vulnerabilities/>}/><Route path="phishing" element={<Phishing/>}/><Route path="deception/:id?" element={<Queue kind="deception"/>}/>
  <Route path="incidents/:id" element={<Case/>}/>
  {['alerts','incidents','events','hunting','audit'].map(p=><Route key={p} path={p+'/:id?'} element={<Queue key={p} kind={p}/>}/>)}

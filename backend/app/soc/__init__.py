@@ -60,4 +60,4 @@ def register_commands(app):
         db.session.commit()
 
 
-from . import accounts,telemetry,investigation,security,operations,reports  # noqa: E402,F401
+from . import accounts,telemetry,investigation,security,operations,reports,lab  # noqa: E402,F401

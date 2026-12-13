@@ -13,6 +13,7 @@ with TemporaryDirectory() as directory:
     os.environ["SOC_DEV_URL"]="sqlite:///"+str(Path(directory)/"browser.db")
     app=create_app("development")
     app.config["DEMO"]=os.getenv("TEST_DEMO")=="1"
+    app.config["TESTING"]=True
     with app.app_context():
         upgrade()
         db.session.add(User(username="examiner",role="Admin",email="test@example.org",

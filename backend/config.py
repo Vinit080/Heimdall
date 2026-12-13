@@ -22,6 +22,7 @@ class Config:
         if cls.TESTING:
             return
         if cls.DEMO:
+            Path(app.instance_path).mkdir(exist_ok=True,parents=True)
             app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///" + str(Path(app.instance_path) / "demo.db")
             return
         if cls is Production:

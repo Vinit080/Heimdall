@@ -2,7 +2,7 @@ import csv
 import io
 import json
 import secrets
-from datetime import timedelta
+from datetime import timedelta, timezone
 from flask import abort, current_app, g, request
 from sqlalchemy import or_, func, select
 from app import db, limiter
@@ -153,6 +153,8 @@ def edit_rule(action):
     data=body()
     if data.get("version")!=r["version"]:
         abort(409)
+    if action=="ioc.match" and data.get("threshold")!=1:
+        abort(400,"Derived exact matches require threshold one")
     for k,limit in [("window",86400),("threshold",100)]:
         if type(data.get(k))!=int or not 1<=data[k]<=limit:
             abort(400)
@@ -254,7 +256,7 @@ def overview():
     incidents=Incident.query.filter(Incident.created>=start)
     active=alerts.filter(~Alert.status.in_(["Resolved","False positive"]))
     cases=incidents.filter(~Incident.status.in_(["Closed","Merged"]))
-    slot=func.floor((func.extract("epoch",Event.observed)-start.replace(tzinfo=__import__("datetime").timezone.utc).timestamp())/(hours*150))
+    slot=func.floor((func.extract("epoch",Event.observed)-start.replace(tzinfo=timezone.utc).timestamp())/(hours*150))
     counts=dict(events.with_entities(slot,func.count()).group_by(slot).all())
     timeline=[dict(start=stamp(start+timedelta(seconds=i*hours*150)),end=stamp(start+timedelta(seconds=(i+1)*hours*150)),
                    count=counts.get(i,0)) for i in range(24)]

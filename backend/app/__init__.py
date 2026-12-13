@@ -10,7 +10,7 @@ from werkzeug.exceptions import HTTPException
 from sqlalchemy.exc import IntegrityError
 from config import config
 from celery import Celery
-from flask_socketio import SocketIO
+
 
 db = SQLAlchemy()
 jwt = JWTManager()
@@ -18,7 +18,7 @@ bcrypt = Bcrypt()
 migrate = Migrate()
 limiter = Limiter(key_func=get_remote_address, default_limits=["600 per minute"])
 celery = Celery(__name__)
-socketio = SocketIO()  # legacy imports only, no socket server attached
+
 
 
 def create_app(config_name="default"):
@@ -87,6 +87,8 @@ def create_app(config_name="default"):
             "Content-Security-Policy":"default-src 'none'; frame-ancestors 'none'",
             "X-Frame-Options":"DENY", "X-Content-Type-Options":"nosniff",
             "Referrer-Policy":"no-referrer"})
+        if request.endpoint in ("web","root") and app.config["DEMO"]:
+            response.headers["Content-Security-Policy"]="default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'"
         if response.status_code >= 400 and response.is_json:
             data = response.get_json()
             response.set_data(app.json.dumps({"error":data.get("error") or data.get("msg") or
