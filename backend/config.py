@@ -10,6 +10,9 @@ from cryptography.fernet import Fernet
 
 def database_uri(raw_url):
     """Normalize postgres:// scheme and route IPv6-only Supabase direct hosts via IPv4 pooler."""
+    # Reassembling a SQLite URL with urlunsplit drops the empty authority.
+    if raw_url.startswith("sqlite:"):
+        return raw_url
     url = raw_url.replace("postgres://", "postgresql://", 1)
     parts = urlsplit(url)
     host = parts.hostname or ""

@@ -40,7 +40,7 @@ Other captures include [sign in](screens/login-1440.png), [support](screens/supp
 - Demo run passed one extended test in 34.0 seconds. Replayed all six scenarios, completed one case through PDF, opened four more cases, followed chart links, checked endpoint and technique pivots and tested the mobile drawer. The final run used application links between views and returned no rate-limit errors.
 - Axe checks passed for nine public and authentication routes, seven console routes and a light theme overview. Scans targeted the WCAG 2.0 and 2.1 A and AA rule tags. Initial label mismatches were corrected on contacts, brand, search and profile controls. This is limited automated coverage. No manual screen reader, physical device, Safari or Firefox certification.
 - Production TypeScript and Vite build passed. Chrome loaded the compiled bundle through the Flask demo launcher with temporary storage. Verified public routes, sign-in guard, image decoding and the WebP response type. No public system was contacted for functional checks.
-- The project does not change an operational database into a demo. In an operational installation the Live Demo action opens setup guidance. A demo installation routes to the isolated, authenticated lab. The support form is disabled in the lab.
+- Live Demo opens a browser-only synthetic console in both environments. The guide at `/demo-guide` covers the authenticated local lab. Support intake and operational access requests are disabled in the lab.
 
 ## Repeat
 

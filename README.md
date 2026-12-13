@@ -10,6 +10,14 @@ HEIMDALL is an academic SOC project for following a security observation from co
 
 ![Operations overview after the six synthetic replays](docs/assets/overview.png)
 
+## Console access
+
+Anyone can select **Explore Live Demo** at `/live-demo`. The browser holds six synthetic alerts and simulated incident changes in memory. Refresh or leave the demo to reset it. No sign-in or API connection is needed.
+
+For operational data, choose **Access Console → Request console access**. An administrator verifies the requester in **Settings → Console access requests**, selects a role and approves or denies the request. On approval, the admin shares the single-use invitation code privately with the verified recipient. Use **Use an invitation or reset code** on the sign-in page within 30 minutes. Existing accounts and direct admin invitations still work.
+
+Existing installations need migration `0005`. Run `python -m flask --app run db upgrade` from `backend` in the configured environment before starting the updated service.
+
 ## Run the offline demonstration
 
 On this checkout the dependencies and frontend have already been built. From the repository root run the following in PowerShell.
@@ -18,7 +26,7 @@ On this checkout the dependencies and frontend have already been built. From the
 .\backend\.venv\Scripts\python.exe .\backend\demo.py
 ```
 
-Choose your own local administrator name and password on first run. Open the [homepage](http://127.0.0.1:8080/) to explore Platform, Architecture, Research, Team and Documentation. Select Explore Live Demo or open [Demo Lab](http://127.0.0.1:8080/demo-lab). Leave the terminal open. No internet connection is required for the exercises after setup. Use Ctrl+C to stop. Demo storage is `backend/instance/demo.db`. Never use operational data in this workspace.
+Choose your own local administrator name and password on first run. Open the [homepage](http://127.0.0.1:8080/) for the guest demo or sign in to the [Demo Lab](http://127.0.0.1:8080/demo-lab) for the full replay exercises. Leave the terminal open. No internet connection is required for the exercises after setup. Use Ctrl+C to stop. Demo Lab storage is `backend/instance/demo.db`. Never use operational data in this workspace.
 
 For a fresh clone, install Python 3.12, Node 24 and pnpm 11.2.2 and build once.
 

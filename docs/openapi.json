@@ -106,6 +106,115 @@
         "summary": "accept"
       }
     },
+    "/api/v1/access-requests": {
+      "get": {
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "See API_REFERENCE.md for response fields and errors"
+          }
+        },
+        "summary": "access requests"
+      },
+      "post": {
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "email": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "email"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "See API_REFERENCE.md for response fields and errors"
+          }
+        },
+        "security": [],
+        "summary": "request access"
+      }
+    },
+    "/api/v1/access-requests/{rid}": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rid",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "See API_REFERENCE.md for response fields and errors"
+          }
+        },
+        "summary": "deny access"
+      }
+    },
+    "/api/v1/access-requests/{rid}/approve": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rid",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "role": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "role"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "See API_REFERENCE.md for response fields and errors"
+          }
+        },
+        "summary": "approve access"
+      }
+    },
     "/api/v1/alerts": {
       "get": {
         "parameters": [

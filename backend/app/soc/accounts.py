@@ -1,7 +1,9 @@
 from datetime import datetime, timedelta, timezone
 import hashlib
+import re
 import secrets
 from flask import abort, current_app, g
+from sqlalchemy.exc import IntegrityError
 from app import db, bcrypt, limiter
 from app.models.user import User
 from app.models.session import UserSession
@@ -23,6 +25,71 @@ class Grant(db.Model):
     role = db.Column(db.String(20), nullable=False)
     user_id = db.Column(db.ForeignKey("users.id"))
     expires = db.Column(db.DateTime, nullable=False)
+
+
+class AccessRequest(db.Model):
+    __tablename__ = "access_requests"
+    id = db.Column(
+        db.String(24), primary_key=True, default=lambda: secrets.token_hex(12)
+    )
+    email = db.Column(db.String(120), unique=True, nullable=False)
+    created = db.Column(db.DateTime, nullable=False, default=now)
+
+
+@soc.post("/access-requests")
+@limiter.limit("5 per minute")
+def request_access():
+    if current_app.config["DEMO"]:
+        abort(403)
+    data = body()
+    email = string(data, "email", 120).lower()
+    if set(data) != {"email"} or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+        abort(400, "Enter a valid email address")
+    # Keep account, invitation and pending request status private.
+    if not (
+        User.query.filter(db.func.lower(User.email) == email).first()
+        or Grant.query.filter(Grant.email == email, Grant.expires > now()).first()
+        or AccessRequest.query.filter_by(email=email).first()
+    ):
+        db.session.add(AccessRequest(email=email))
+        try:
+            db.session.commit()
+        except IntegrityError:
+            db.session.rollback()
+            if not AccessRequest.query.filter_by(email=email).first():
+                raise
+    return {
+        "message": "If eligible, your request will be reviewed by an administrator."
+    }, 202
+
+
+@soc.get("/access-requests")
+def access_requests():
+    require()
+    return [
+        {"id": r.id, "email": r.email, "created": r.created.isoformat() + "Z"}
+        for r in AccessRequest.query.order_by(AccessRequest.created).limit(50)
+    ]
+
+
+@soc.delete("/access-requests/<rid>")
+def deny_access(rid):
+    require()
+    if AccessRequest.query.filter_by(id=rid).delete() != 1:
+        abort(404)
+    db.session.commit()
+    return {"denied": True}
+
+
+@soc.post("/access-requests/<rid>/approve")
+def approve_access(rid):
+    require()
+    role = string(body(), "role", 20)
+    pending = db.get_or_404(AccessRequest, rid, with_for_update=True)
+    email = pending.email
+    if AccessRequest.query.filter_by(id=rid).delete() != 1:
+        abort(409)
+    return issue_grant(email, role, reset=False)
 
 
 @soc.get("/users")
@@ -66,6 +133,11 @@ def invite():
     data = body()
     email = string(data, "email", 120).lower()
     role = string(data, "role", 20)
+    AccessRequest.query.filter_by(email=email).delete()
+    return issue_grant(email, role, reset=data.get("reset") is True)
+
+
+def issue_grant(email, role, reset):
     user = User.query.filter(db.func.lower(User.email) == email).first()
     if (
         "@" not in email
@@ -73,7 +145,7 @@ def invite():
         or (role == "Demo Viewer" and not current_app.config["DEMO"])
     ):
         abort(400)
-    if bool(user) != (data.get("reset") is True):
+    if bool(user) != reset:
         abort(409, "Check the email and reset option")
     key = secrets.token_urlsafe(32)
     Grant.query.filter_by(email=email).delete()

@@ -5,13 +5,23 @@ from pathlib import Path
 import re
 from app import create_app
 
-PUBLIC = {"environment", "api.login", "api.register", "accept", "intake", "track"}
+PUBLIC = {
+    "environment",
+    "api.login",
+    "api.register",
+    "accept",
+    "intake",
+    "track",
+    "request_access",
+}
 FIELDS = {
     "api.login": "username password",
     "api.login_mfa": "code",
     "api.verify": "code",
     "accept": "code password",
     "invite": "email role",
+    "request_access": "email",
+    "approve_access": "role",
     "finding": "reason",
     "attach": "file",
     "source_key": "name kind",
@@ -94,6 +104,7 @@ def generate():
                 if name
                 in {
                     "invite",
+                    "approve_access",
                     "ingest",
                     "upload",
                     "intake",
@@ -102,6 +113,8 @@ def generate():
                 }
                 else "200"
             )
+            if name == "request_access":
+                success = "202"
             op = {
                 "summary": name.replace("_", " "),
                 "parameters": parameters,

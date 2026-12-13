@@ -208,6 +208,86 @@ export function Rules() {
     </div>
   );
 }
+function AccessRequests() {
+  const pending = useData("/access-requests"),
+    { run, busy, feedback } = useAction(),
+    [invite, setInvite] = useState<{ email: string; code: string }>();
+  return (
+    <Panel title="Console access requests">
+      <div className="pad stack">
+        {feedback}
+        {invite && (
+          <div className="callout stack">
+            <p>
+              Share this single-use code privately with {invite.email}. It
+              expires in 30 minutes.
+            </p>
+            <div className="row">
+              <Technical value={invite.code} />
+              <button onClick={() => setInvite(undefined)}>Dismiss</button>
+            </div>
+          </div>
+        )}
+        <Load query={pending}>
+          {(requests) =>
+            requests.length ? (
+              <>
+                <p>
+                  Verify each requester before approving. Showing up to 50
+                  requests, oldest first.
+                </p>
+                {requests.map(({ id, email, created }: RecordData) => (
+                  <form
+                    key={id}
+                    className="line"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const { role } = values(e.currentTarget);
+                      if (confirm("Invite " + email + " as " + role + "?"))
+                        run(
+                          "/access-requests/" + id + "/approve",
+                          { role },
+                          "POST",
+                          ({ code }) => setInvite({ email, code }),
+                        );
+                    }}
+                  >
+                    <b>{email}</b>
+                    <Time value={created} />
+                    <select
+                      name="role"
+                      aria-label={"Role for " + email}
+                      defaultValue="Tier 1 Analyst"
+                    >
+                      <Options
+                        items={roles.filter((role) => role !== "Demo Viewer")}
+                      />
+                    </select>
+                    <button className="primary" disabled={busy || !!invite}>
+                      Approve
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => {
+                        if (confirm("Deny access for " + email + "?"))
+                          run("/access-requests/" + id, undefined, "DELETE");
+                      }}
+                    >
+                      Deny
+                    </button>
+                  </form>
+                ))}
+              </>
+            ) : (
+              <p>No pending requests.</p>
+            )
+          }
+        </Load>
+      </div>
+    </Panel>
+  );
+}
 export function SettingsPage() {
   const { admin, demo, user } = useSoc(),
     { feedback, run } = useAction(),
@@ -240,6 +320,7 @@ export function SettingsPage() {
         </div>
       </Panel>
       {feedback}
+      {admin && !demo && <AccessRequests />}
       {admin && (
         <Panel title="Access management">
           <div className="stack pad">

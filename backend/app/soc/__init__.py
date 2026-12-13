@@ -20,6 +20,7 @@ def authorize():
     if request.endpoint in {
         "soc.ingest",
         "soc.accept",
+        "soc.request_access",
         "soc.environment",
         "soc.intake",
         "soc.track",

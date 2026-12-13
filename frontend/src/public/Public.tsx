@@ -28,12 +28,8 @@ function GitHub() {
   );
 }
 function DemoLink({ short = false }: { short?: boolean }) {
-  const env = useData("/environment");
   return (
-    <Link
-      className={"cta " + (short ? "outline" : "primary")}
-      to={env.data?.demo ? "/demo-lab" : "/live-demo"}
-    >
+    <Link className={"cta " + (short ? "outline" : "primary")} to="/live-demo">
       {short ? (
         "Live Demo"
       ) : (
@@ -100,7 +96,7 @@ function PublicFooter() {
           <strong>Platform</strong>
           <Link to="/platform">Capabilities</Link>
           <Link to="/architecture">Architecture</Link>
-          <Link to="/live-demo">Demo guide</Link>
+          <Link to="/demo-guide">Demo guide</Link>
         </div>
         <div>
           <strong>Project</strong>
@@ -454,7 +450,7 @@ function Documentation({ home = false }) {
         desc="Start with the isolated lab or follow a specific investigation workflow."
       />
       <div className="docLinks">
-        <Link to="/live-demo">
+        <Link to="/demo-guide">
           Demo guide <ArrowRight />
         </Link>
         <Link to="/architecture">
@@ -491,9 +487,11 @@ function Documentation({ home = false }) {
           </Link>
           <h2>API and access</h2>
           <p>
-            Administrators issue single-use invitations through Settings.
-            Console sessions use bearer authentication. Each telemetry source
-            has a separate key. Keep keys out of URLs and screenshots.
+            Anyone can explore the synthetic demo. Request operational access
+            from the sign-in page. Administrators approve requests and issue
+            single-use invitations through Settings. Console sessions use bearer
+            authentication. Each telemetry source has a separate key. Keep keys
+            out of URLs and screenshots.
           </p>
           <p>
             The versioned API starts at <code>/api/v1</code>. Refer to{" "}
@@ -513,9 +511,10 @@ function DemoGuide() {
       <Intro
         label="Live Demo"
         title="Follow an alert through resolution."
-        desc="The Demo Lab runs six synthetic scenarios in its own database. Access requires a local demonstration account."
+        desc="Explore six synthetic alerts in your browser without signing in. For the full replay and reporting workflow, sign in to the separate local Demo Lab."
       />
       <div className="prose">
+        <DemoLink />
         {env.data?.demo ? (
           <Link className="cta primary" to="/demo-lab">
             Access Demo Lab <ArrowRight />
@@ -585,7 +584,7 @@ function Home() {
         {[
           [
             "Does the lab use live customer data?",
-            "No. The demo replays synthetic observations through the application’s ingestion and detection pipeline.",
+            "No. The public demo uses synthetic records in your browser. The separate local Demo Lab runs synthetic replays through the detection pipeline.",
           ],
           [
             "Can a playbook change an endpoint?",
@@ -603,7 +602,7 @@ function Home() {
         ))}
       </section>
       <section className="wrap inner finalCta">
-        <h2>Explore the Demo Lab.</h2>
+        <h2>Explore the demo console.</h2>
         <DemoLink />
       </section>
     </>
@@ -616,7 +615,7 @@ const screens: Record<string, React.ComponentType> = {
   "/team": Team,
   "/research": Research,
   "/documentation": Documentation,
-  "/live-demo": DemoGuide,
+  "/demo-guide": DemoGuide,
 };
 export default function Public() {
   const { pathname } = useLocation(),

@@ -11,6 +11,10 @@ Treat all credentials ever embedded in the baseline or shared between installati
 
 ## Access matrix
 
+The public demo at `/live-demo` runs entirely in browser memory with synthetic fixtures. It has no guest token or API permissions. The authenticated Demo Viewer role belongs to the separate local Demo Lab.
+
+An operational access request records an unverified email address. Only administrators can read and decide requests. Verify the requester independently, choose the appropriate role and share the invitation code privately with the verified recipient. Approval and denial both remove the pending entry. Denial does not block future requests. Existing accounts still require the separate reset workflow.
+
 |Role|Operational access|
 |---|---|
 |Admin|All SOC workspaces, grants, source enrollment, user status, rule revisions and demo reset in demo mode|

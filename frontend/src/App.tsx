@@ -68,6 +68,7 @@ import Queue from "./soc/Queue";
 import { SettingsPage, Rules, Sources } from "./soc/Admin";
 import { FlaskConical } from "lucide-react";
 const Lab = lazy(() => import("./soc/Lab"));
+const GuestDemo = lazy(() => import("./public/GuestDemo"));
 const Case = lazy(() => import("./soc/Case"));
 type NavItem = [string, string, typeof Search];
 const groups: [string, ...NavItem[]][] = [
@@ -109,8 +110,6 @@ const redirects: Record<string, string> = {
   dashboard: "overview",
   cases: "incidents",
   register: "login",
-  demo: "demo-lab",
-  preview: "demo-lab",
   "intelligence/iocs": "intelligence",
   "intelligence/mitre": "attack-matrix",
   "intelligence/honeypot": "deception",
@@ -120,11 +119,26 @@ const redirects: Record<string, string> = {
   "settings/integrations": "sources",
   profile: "settings",
 };
+const loginForms = {
+  login: ["Analyst sign in", "Sign in"],
+  request: ["Request console access", "Submit request"],
+  activate: ["Activate access", "Save password"],
+  mfa: ["Verify your identity", "Verify"],
+};
 function Login({ demo }: { demo: boolean }) {
-  const [grant, setGrant] = useState(false),
+  const [mode, setMode] = useState<keyof typeof loginForms>("login"),
+    [notice, setNotice] = useState(""),
     [challenge, setChallenge] = useState(""),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
+  const grant = mode === "activate";
+  const [title, submit] = loginForms[mode];
+  function changeForm(next: keyof typeof loginForms) {
+    setMode(next);
+    setChallenge("");
+    setError("");
+    setNotice("");
+  }
   return (
     <main className="login">
       <div className="panel stack">
@@ -132,25 +146,27 @@ function Login({ demo }: { demo: boolean }) {
         <small>
           {demo ? "ISOLATED DEMO LAB" : "UNIFIED SECURITY OPERATIONS"}
         </small>
-        <h1>
-          {grant
-            ? "Activate access"
-            : challenge
-              ? "Verify your identity"
-              : "Analyst sign in"}
-        </h1>
+        <h1>{title}</h1>
         <form
+          key={mode}
           className="stack"
           onSubmit={async (e) => {
             e.preventDefault();
             const data = values(e.currentTarget);
             setBusy(true);
             setError("");
+            setNotice("");
             try {
+              if (mode === "request") {
+                const result = await api("/access-requests", "POST", data);
+                setMode("login");
+                setNotice(result.message);
+                return;
+              }
               if (grant) {
                 await api("/accept", "POST", data);
-                setGrant(false);
-                setError("Access updated. Sign in to continue.");
+                setMode("login");
+                setNotice("Access updated. Sign in to continue.");
                 return;
               }
               const result = await api(
@@ -160,6 +176,7 @@ function Login({ demo }: { demo: boolean }) {
                 challenge,
               );
               if (result.mfa_required) {
+                setMode("mfa");
                 setChallenge(result.temp_token);
                 return;
               }
@@ -178,7 +195,24 @@ function Login({ demo }: { demo: boolean }) {
             }
           }}
         >
-          {challenge ? (
+          {mode === "request" ? (
+            <>
+              <p>
+                An admin must approve access to operational data. If approved,
+                your admin will share a one-time invitation code.
+              </p>
+              <label>
+                Work email
+                <input
+                  name="email"
+                  type="email"
+                  autoComplete="email"
+                  maxLength={120}
+                  required
+                />
+              </label>
+            </>
+          ) : challenge ? (
             <label>
               Authenticator code
               <input name="code" required inputMode="numeric" />
@@ -211,30 +245,29 @@ function Login({ demo }: { demo: boolean }) {
             </>
           )}
           {error && <p role="alert">{error}</p>}
+          {notice && <p role="status">{notice}</p>}
           <button className="primary" disabled={busy}>
-            {busy
-              ? "Checking…"
-              : grant
-                ? "Save password"
-                : challenge
-                  ? "Verify"
-                  : "Sign in"}{" "}
+            {busy ? "Checking…" : submit}
             <ChevronRight />
           </button>
         </form>
         <button
           className="plain"
-          onClick={() => {
-            setGrant(!grant && !challenge);
-            setChallenge("");
-            setError("");
-          }}
+          disabled={busy}
+          onClick={() => changeForm(mode === "login" ? "activate" : "login")}
         >
-          {challenge || grant
+          {mode !== "login"
             ? "Back to sign in"
             : "Use an invitation or reset code"}
         </button>
-        <small>Detect. Investigate. Respond.</small>
+        {!demo && mode === "login" && (
+          <button disabled={busy} onClick={() => changeForm("request")}>
+            Request console access
+          </button>
+        )}
+        <small>
+          <Link to="/live-demo">Explore Live Demo</Link> · No account needed
+        </small>
       </div>
     </main>
   );
@@ -562,7 +595,7 @@ const publicPaths = [
   "/architecture",
   "/research",
   "/documentation",
-  "/live-demo",
+  "/demo-guide",
 ];
 function Start() {
   const { pathname } = useLocation();
@@ -571,6 +604,12 @@ function Start() {
     pathname === "/support"
   )
     return <Support />;
+  if (["/live-demo", "/demo", "/preview"].includes(pathname))
+    return (
+      <Suspense fallback={<main>Loading demo…</main>}>
+        <GuestDemo />
+      </Suspense>
+    );
   return publicPaths.includes(pathname) ? <Public /> : <Private />;
 }
 export default function App() {

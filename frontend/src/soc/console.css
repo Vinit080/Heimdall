@@ -603,3 +603,39 @@ dialog,
 .drawer {
   max-width: 100vw;
 }
+.guest header {
+  justify-content: space-between;
+}
+.guest p a,
+.login small a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.guest header .brand {
+  padding: 0;
+  font-size: 16px;
+}
+.guest .workspace {
+  max-width: 1200px;
+}
+@media (max-width: 480px) {
+  .guest header .brand b {
+    display: none;
+  }
+}
+.guest .metric {
+  align-items: flex-start;
+}
+.guest .metric[aria-pressed="true"] {
+  border-color: var(--accent);
+}
+.guest .line small {
+  display: block;
+  margin-top: 3px;
+}
+.guest .line[aria-pressed="true"] {
+  box-shadow: inset 3px 0 var(--accent);
+}
+.guest .investigate {
+  align-items: start;
+}
