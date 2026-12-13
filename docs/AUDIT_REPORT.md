@@ -1,0 +1,27 @@
+# Baseline audit · a01db97
+
+13 December 2026. Recursive tracked-file inventory, source and route inspection, dependency checks, isolated Flask tests and local SQLite schema inspection. No public hosts probed. URLs and domain routing were reviewed from source. References below are to the original commit. Severity describes potential impact. Static findings do not establish exploitation, public reachability or the state of deployed credentials.
+
+|Severity|Location|Observed behavior → correction|
+|---|---|---|
+|Critical|backend/config.py 26–29, 113–124, agent/heimdall_agent.py 13, backend/seed_founders.py 37–49|Password substitution and constant signing, encryption, seed and enrollment material. Remove defaults, rotate all potentially shared values and invalidate existing sessions. Rewrap encrypted mail records before retiring old keys.|
+|Critical|backend/app/api/auth.py 45–92, 118–129|Open registration grants first administrator or email-selected privileges. Legacy plaintext fallback. Require operator bootstrap, expiring invitations and hashed passwords.|
+|High|backend/app/__init__.py 58–78, backend/app/api/auth.py 139–181|Pending MFA is exempted from revocation checks globally. Bind challenge to one endpoint and consume it once. Recheck active account.|
+|High|backend/app/api/support.py 13–40, 98–145|Advertised SLA and healthy fallback are constants. Public case-ID lookup returns internal titles, substring check releases details, broadcasts include requester. Use isolated tickets and proof of possession.|
+|High|backend/app/api/attack_graph.py 194–205, 270–303, 426–461, backend/tests/test_attack_graph.py 1–39|Public synthetic topology and containment write. Retire graph actions. Derive links from evidence and require approval.|
+|High|backend/app/__init__.py 21–25, 41–45, 76–94, backend/app/sockets/sandbox.py 10–130|Client IP overrides, broad origins, networked sandbox registered without demonstrated isolation. Restrict proxy trust and origins, disable socket handlers.|
+|High|backend/app/api/cases.py 9–42, backend/app/middleware.py 25–48|Login alone allows broad case changes. After-response logging commits shared session, including pending changes. Authorize before dispatch, roll back pending changes before logging.|
+|High|backend/app/api/ai.py 104–136, backend/scripts/cowrie_forwarder.py 26, backend/app/models/integration.py 48–54|Implicit third-party disclosure and decryption failure fallback. Default to local analysis and fail closed.|
+|High|backend/run.py 6–12, backend/app/models/user.py 17, backend/migrations/|No tracked revision. Local users table lacks role_id and roles table absent. Startup DDL uses nonportable syntax and catches failure. Add migration and test populated upgrade.|
+|High|backend/app/api/health.py 13–40, backend/app/__init__.py 110–138|DSN details, exceptions and tracebacks can disclose sensitive values. Return generic errors with request IDs.|
+|High|docker-compose.yml 95–106, 125–168, 197–203|Default generator, public listeners, Flower fallback and tunnel in development stack. Remove unsafe defaults and separate lab.|
+|High|agent/heimdall_agent.py 47–63, backend/app/api/edr.py 16–40, 122–133|Shared credentials and firewall changes without approval. Restrict to outbound telemetry with individual enrollment.|
+|Medium|backend/app/api/dashboard.py 17–47, 80–94, backend/app/api/honeypot.py 9–37|Events called incidents, nonzero score without evidence, repeated queries and mixed sensor counts. Aggregate by provenance and resource.|
+|Medium|backend/app/api/intel.py 37–49, 164–291, backend/tests/test_intel.py 27–42|Keyword-based coverage and fixed reputation results. Attribute exact matches and expose unknowns.|
+|Medium|backend/app/api/cases.py 12, backend/app/api/threats.py 26, backend/app/models/case.py 30–43|Unbounded reads and potentially lazy assignee loads. Page results and batch joins.|
+|Medium|frontend/src/App.tsx 3–36, 58–92, frontend/vite.config.ts 6–13, frontend/src/services/api.ts 7–19|Eager imports, public overview, no local relative API proxy. Split modules, guard overview, route local requests same-origin.|
+|Medium|frontend/src/pages/intelligence/CyberGlobe.tsx 35–66, VirtualSoc.tsx 645–659, 790, frontend/src/pages/demo/LiveDemoPage.tsx 69|Random geography and simulated responses. Remove cosmetic routes and replay labeled fixtures.|
+|Medium|backend/app/tasks/__init__.py 1, backend/run_consumer.py 17–71, backend/app/models/threat_event.py 5–19|No Celery detection tasks, sparse event schema lacks evidence joins. Add persistent correlation pipeline.|
+|Low|frontend/src/components/auth/GithubAuthHero.tsx 91, HeimdallAuthExperience.tsx 131, backend/pytest.log 1|Duplicated registration and tracked test output. Consolidate login, untrack log.|
+
+Baseline on Python 3.12.6, pnpm 11.2.2 and Node 24.14.1 with existing installs. 38 tests passed in 13.84 s with in-memory SQLite, pip check clean. pnpm build passed with 3,851.10 kB JS (1,062.81 gzip), ineffective dynamic import warning. Lint exited zero with warnings. Tests actually required several unsafe behaviors. No frontend test command. Docker CLI unavailable. Existing .env files, development database and untracked PDF are private inputs excluded from commits. Archive and integrity-checked backup in %TEMP%/heimdall-a01db97. No remote data changed. Untested at baseline include cloud, mobile, SMTP/IMAP, broker delivery, operating-system sensors, public DNS and production schema.
