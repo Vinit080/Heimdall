@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("guest investigations stay in the current page without API access", async ({
+test("public walkthrough stays in the current page without API access", async ({
   page,
   context,
 }) => {
@@ -10,18 +10,18 @@ test("guest investigations stay in the current page without API access", async (
       calls.push(request.url());
   });
   await page.goto("/");
-  await page.getByText("Explore Live Demo").first().click();
-  await expect(page.getByText(/Isolated demo/)).toBeVisible();
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole("button", { name: /Burst of file encryption/ }).click();
+  await page.getByText("Explore Walkthrough").first().click();
   await expect(
-    page.getByRole("button", { name: "Create incident" }),
-  ).toBeInViewport();
-  for (const name of ["Create incident", "Simulate response", "Close incident"])
-    await page.getByRole("button", { name }).click();
-  await expect(page.getByText("Incident closed")).toBeVisible();
-  await page.getByRole("button", { name: "Closed incidents 1" }).click();
-  await expect(page.locator(".investigate button.line")).toHaveCount(1);
+    page.getByRole("heading", { name: "Application Walkthrough" }),
+  ).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("tab", { name: "Step-by-Step Guide" }).click();
+  await expect(
+    page.getByRole("heading", { name: "How to Use HEIMDALL Step by Step" }),
+  ).toBeVisible();
+  await page.getByRole("tab", { name: "All Components" }).click();
+  await page.getByLabel("Filter components").fill("Phishing");
+  await expect(page.getByText("Static Phishing Analysis")).toBeVisible();
   expect(
     await page.evaluate(() => sessionStorage.getItem("access")),
   ).toBeNull();
@@ -29,13 +29,9 @@ test("guest investigations stay in the current page without API access", async (
   const other = await context.newPage();
   await other.goto("/demo");
   await expect(
-    other.getByRole("button", { name: "New alerts 6" }),
+    other.getByRole("heading", { name: "Application Walkthrough" }),
   ).toBeVisible();
   await other.close();
-  await page.getByRole("button", { name: "Reset demo" }).click();
-  await expect(
-    page.getByRole("button", { name: "New alerts 6" }),
-  ).toBeVisible();
   expect(calls).toEqual([]);
 });
 
@@ -80,7 +76,9 @@ test("request, admin review, invitation activation and operational login", async
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByText("Operations Overview")).toBeVisible();
   await page.getByRole("link", { name: "Settings", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
   await expect(page.getByText("Console access requests")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Revoke session" })).toBeVisible();
   const session = await page.evaluate(() => sessionStorage.getItem("access"));
   const calls: string[] = [];
   page.on("request", (request) => {
@@ -88,8 +86,10 @@ test("request, admin review, invitation activation and operational login", async
       calls.push(request.url());
   });
   await page.goto("/live-demo");
-  await expect(page.getByText(/Isolated demo/)).toBeVisible();
-  await page.getByRole("button", { name: "Create incident" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Application Walkthrough" }),
+  ).toBeVisible();
+  await page.getByRole("tab", { name: "Roles & API" }).click();
   expect(calls).toEqual([]);
   expect(await page.evaluate(() => sessionStorage.getItem("access"))).toBe(
     session,

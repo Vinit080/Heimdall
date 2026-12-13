@@ -29,12 +29,12 @@ function GitHub() {
 }
 function DemoLink({ short = false }: { short?: boolean }) {
   return (
-    <Link className={"cta " + (short ? "outline" : "primary")} to="/live-demo">
+    <Link className={"cta " + (short ? "outline" : "primary")} to="/walkthrough">
       {short ? (
-        "Live Demo"
+        "Walkthrough"
       ) : (
         <>
-          Explore Live Demo <ArrowRight />
+          Explore Walkthrough <ArrowRight />
         </>
       )}
     </Link>
@@ -487,11 +487,11 @@ function Documentation({ home = false }) {
           </Link>
           <h2>API and access</h2>
           <p>
-            Anyone can explore the synthetic demo. Request operational access
-            from the sign-in page. Administrators approve requests and issue
-            single-use invitations through Settings. Console sessions use bearer
-            authentication. Each telemetry source has a separate key. Keep keys
-            out of URLs and screenshots.
+            Explore the full application walkthrough without signing in. Request
+            operational access from the sign-in page. Administrators approve
+            requests and issue single-use invitations through Settings. Console
+            sessions use bearer authentication. Each telemetry source has a
+            separate key. Keep keys out of URLs and screenshots.
           </p>
           <p>
             The versioned API starts at <code>/api/v1</code>. Refer to{" "}
@@ -509,9 +509,9 @@ function DemoGuide() {
   return (
     <section className="wrap inner">
       <Intro
-        label="Live Demo"
+        label="Application Walkthrough & Lab"
         title="Follow an alert through resolution."
-        desc="Explore six synthetic alerts in your browser without signing in. For the full replay and reporting workflow, sign in to the separate local Demo Lab."
+        desc="Explore the interactive application walkthrough with full component details, or launch the separate local Demo Lab for offline classroom replays."
       />
       <div className="prose">
         <DemoLink />
@@ -583,8 +583,8 @@ function Home() {
         <h2>Frequently asked questions</h2>
         {[
           [
-            "Does the lab use live customer data?",
-            "No. The public demo uses synthetic records in your browser. The separate local Demo Lab runs synthetic replays through the detection pipeline.",
+            "Does the walkthrough use fake or mock data?",
+            "No. The application walkthrough documents real backend workflows, rules, and components without synthetic alert lists. Inside the signed-in console, all views read live database records.",
           ],
           [
             "Can a playbook change an endpoint?",
@@ -602,7 +602,7 @@ function Home() {
         ))}
       </section>
       <section className="wrap inner finalCta">
-        <h2>Explore the demo console.</h2>
+        <h2>Explore the application walkthrough.</h2>
         <DemoLink />
       </section>
     </>

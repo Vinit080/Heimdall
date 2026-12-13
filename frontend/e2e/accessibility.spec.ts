@@ -31,7 +31,7 @@ test("WCAG automated checks for public and console routes", async ({
     "/architecture",
     "/documentation",
     "/research",
-    "/live-demo",
+    "/walkthrough",
     "/support",
     "/login",
   ]) {
@@ -51,6 +51,7 @@ test("WCAG automated checks for public and console routes", async ({
     "investigations",
     "events",
     "attack-matrix",
+    "walkthrough",
     "settings",
   ]) {
     await page.locator('aside a[href="/' + url + '"]').click();

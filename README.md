@@ -12,7 +12,7 @@ HEIMDALL is an academic SOC project for following a security observation from co
 
 ## Console access
 
-Anyone can select **Explore Live Demo** at `/live-demo`. The browser holds six synthetic alerts and simulated incident changes in memory. Refresh or leave the demo to reset it. No sign-in or API connection is needed.
+Open `/walkthrough` (or read the [application walkthrough](docs/WALKTHROUGH.md)) for an end-to-end guide to every subsystem, role permission, and ingestion method without mock data.
 
 For operational data, choose **Access Console → Request console access**. An administrator verifies the requester in **Settings → Console access requests**, selects a role and approves or denies the request. On approval, the admin shares the single-use invitation code privately with the verified recipient. Use **Use an invitation or reset code** on the sign-in page within 30 minutes. Existing accounts and direct admin invitations still work.
 

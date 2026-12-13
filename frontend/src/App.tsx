@@ -62,13 +62,13 @@ import {
   Reports,
   Playbooks,
 } from "./soc/Operations";
-import { Workflow, FileText, Inbox } from "lucide-react";
+import { Workflow, FileText, Inbox, Compass } from "lucide-react";
 import Overview from "./soc/Overview";
 import Queue from "./soc/Queue";
 import { SettingsPage, Rules, Sources } from "./soc/Admin";
 import { FlaskConical } from "lucide-react";
 const Lab = lazy(() => import("./soc/Lab"));
-const GuestDemo = lazy(() => import("./public/GuestDemo"));
+const Walkthrough = lazy(() => import("./Walkthrough"));
 const Case = lazy(() => import("./soc/Case"));
 type NavItem = [string, string, typeof Search];
 const groups: [string, ...NavItem[]][] = [
@@ -94,6 +94,7 @@ const groups: [string, ...NavItem[]][] = [
     "Response",
     ["playbooks", "Playbooks", Workflow],
     ["reports", "Reports", FileText],
+    ["walkthrough", "Walkthrough", Compass],
     ["demo-lab", "Demo Lab", FlaskConical],
   ],
   [
@@ -266,7 +267,8 @@ function Login({ demo }: { demo: boolean }) {
           </button>
         )}
         <small>
-          <Link to="/live-demo">Explore Live Demo</Link> · No account needed
+          <Link to="/walkthrough">Application Walkthrough</Link> · Architecture
+          &amp; guide
         </small>
       </div>
     </main>
@@ -444,7 +446,9 @@ function Shell({ user, demo }: { user: RecordData; demo: boolean }) {
     read = ["Auditor", "Demo Viewer"].includes(user.role);
   const allow = (path: string) =>
     user.role === "Auditor"
-      ? ["incidents", "reports", "settings", "audit"].includes(path)
+      ? ["incidents", "reports", "settings", "audit", "walkthrough"].includes(
+          path,
+        )
       : path === "audit" || path === "health"
         ? manager
         : path === "demo-lab"
@@ -531,6 +535,10 @@ function Shell({ user, demo }: { user: RecordData; demo: boolean }) {
                   <Route path="tickets" element={<Intake tickets />} />
                   <Route path="reports" element={<Reports />} />
                   <Route path="notifications" element={<Intake />} />
+                  <Route
+                    path="walkthrough"
+                    element={<Walkthrough inConsole />}
+                  />
                   {demo && <Route path="demo-lab" element={<Lab />} />}
                   <Route path="investigations" element={<Investigations />} />
                   <Route path="overview" element={<Overview />} />
@@ -604,10 +612,13 @@ function Start() {
     pathname === "/support"
   )
     return <Support />;
-  if (["/live-demo", "/demo", "/preview"].includes(pathname))
+  if (
+    ["/live-demo", "/demo", "/preview"].includes(pathname) ||
+    (pathname === "/walkthrough" && !token())
+  )
     return (
-      <Suspense fallback={<main>Loading demo…</main>}>
-        <GuestDemo />
+      <Suspense fallback={<main>Loading walkthrough…</main>}>
+        <Walkthrough />
       </Suspense>
     );
   return publicPaths.includes(pathname) ? <Public /> : <Private />;

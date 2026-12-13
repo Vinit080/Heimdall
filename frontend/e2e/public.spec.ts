@@ -38,8 +38,8 @@ test("public navigation, feature details and architecture", async ({
   await page.locator("header").getByText("Team").click();
   await expect(page.locator('.person a[href^="mailto:"]')).toHaveCount(4);
   await page.getByLabel("HEIMDALL home").first().click();
-  await page.getByText("Explore Live Demo").first().click();
-  await expect(page).toHaveURL(/live-demo/);
+  await page.getByText("Explore Walkthrough").first().click();
+  await expect(page).toHaveURL(/walkthrough/);
   await page.locator("header").getByText("Access Console").click();
   await expect(page.getByText("Analyst sign in")).toBeVisible();
 });
@@ -55,7 +55,7 @@ test("page dimensions, imagery and navigation at five viewports", async ({
     "architecture",
     "research",
     "documentation",
-    "live-demo",
+    "walkthrough",
     "login",
     "support",
   ]) {
