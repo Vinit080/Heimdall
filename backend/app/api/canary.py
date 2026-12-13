@@ -92,7 +92,10 @@ def trigger_canary(token_id):
         severity="Critical",
         source=f"Canary Engine: {token.name}"
     )
+    from app.soc.telemetry import internal_source,local_batch,commit
+    local_batch(internal_source("canary","deception"),[dict(action="deception.touch",host=token.name[:160],
+        src=attacker_ip,event_id=uuid.uuid4().hex,severity="High")])
     db.session.add(new_threat)
-    db.session.commit()
+    commit("events")
 
     return jsonify({"message":"Invalid credentials"}),401

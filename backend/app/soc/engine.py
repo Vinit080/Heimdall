@@ -100,7 +100,7 @@ def evaluate(event,rule):
         return
     delta=timedelta(seconds=rule["window"])
     start=event.observed-delta
-    group=dict(source_id=event.source_id,action=event.action,entity=event.entity)
+    group=dict(source_id=event.source_id,action=rule['action'],entity=event.entity)
     alert=Alert.query.filter_by(**group).filter(Alert.status.in_(["New","Acknowledged","Investigating"]),
         Alert.first>=start,Alert.first<=event.observed, Alert.incident_id.is_(None)).order_by(Alert.id.desc()).first()
     if alert and alert.rule["version"]!=rule["version"]:
@@ -110,7 +110,7 @@ def evaluate(event,rule):
         if rule["threshold"]>1:
             supporting=Event.query.filter_by(**group,provenance=event.provenance).filter(
                 Event.observed.between(start,event.observed), Event.id<=event.id,
-                ~Event.id.in_(select(links.c.event_id).join(Alert).where(Alert.action==event.action))
+                ~Event.id.in_(select(links.c.event_id).join(Alert).where(Alert.action==rule['action']))
             ).order_by(Event.observed.desc(),Event.id.desc()).limit(rule["threshold"]).all()
             if len(supporting)<rule["threshold"]:
                 return
@@ -119,7 +119,7 @@ def evaluate(event,rule):
         db.session.add(alert)
         db.session.flush()
         db.session.add(Activity(alert_id=alert.id,actor="Engine",kind="Detection",
-            text=f"{event.action} v{rule['version']} · {len(supporting)} observations for {event.entity}"))
+            text=f"{alert.action} v{rule['version']} · {len(supporting)} observations for {event.entity}"))
     alert.count+=len(supporting)
     alert.last=max(alert.last,event.observed)
     db.session.execute(links.insert(),[dict(alert_id=alert.id,event_id=e.id) for e in supporting])
@@ -151,10 +151,16 @@ def process(source,records,provenance):
     ordered=sorted(batch.values(),key=lambda e:e.observed)
     db.session.add_all(ordered)
     db.session.flush()
+    from .security import enrich
+    matches=set(enrich(ordered))
     for event in ordered:
         result["accepted"]+=1
         if event.action=="heartbeat":
             source.details={**event.details,"host":event.host,"ip":event.src}
+        if event in matches and event.action!="ioc.match":
+            match=evaluate(event,config["ioc.match"])
+            if match and match.id not in result["alerts"]:
+                result["alerts"].append(match.id)
         alert=evaluate(event,config.get(event.action))
         if alert and alert.id not in result["alerts"]:
             result["alerts"].append(alert.id)

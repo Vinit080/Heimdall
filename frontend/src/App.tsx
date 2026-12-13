@@ -3,13 +3,16 @@ import {BrowserRouter,Routes,Route,Navigate,NavLink,Link,useNavigate,useLocation
 import {QueryClientProvider} from '@tanstack/react-query'
 import {LayoutDashboard,Siren,Layers3,Logs,ScanSearch,ShieldCheck,Activity,PanelLeft,Search,Settings,Database,SquareTerminal,UserCircle,LogOut,ChevronRight,Menu,X} from 'lucide-react'
 import {Context,Dialog,Load,Options,api,cache,token,signout,useData,values,type RecordData} from './soc/shared'
+import {Endpoints,Intel,Matrix,Vulnerabilities,Phishing} from './soc/Security'
+import {Radar,Network,Bug,Monitor,Mail,Radio} from 'lucide-react'
 import Overview from './soc/Overview'
 import Queue from './soc/Queue'
 import {SettingsPage,Rules,Sources} from './soc/Admin'
 const Case=lazy(()=>import('./soc/Case'))
 const groups=[
  ['Operations',['overview','Overview',LayoutDashboard],['alerts','Alert Center',Siren],['incidents','Incidents',Layers3],['events','Event Explorer',Logs],['hunting','Threat Hunting',ScanSearch]],
- ['Infrastructure',['sources','Data Sources',Database]],
+ ['Threat Intelligence',['intelligence','Intelligence Hub',Radar],['attack-matrix','MITRE ATT&CK',Network],['vulnerabilities','Vulnerabilities',Bug]],
+ ['Infrastructure',['endpoints','Endpoints',Monitor],['deception','Deception',Radio],['phishing','Phishing Analysis',Mail],['sources','Data Sources',Database]],
  ['Administration',['rules','Detection Rules',ShieldCheck],['audit','Audit Logs',SquareTerminal],['settings','Settings',Settings]]
 ] as [string,...[string,string,typeof Search][]][]
 const redirects:Record<string,string>={dashboard:'overview',cases:'incidents',register:'login',demo:'demo-lab',preview:'demo-lab','intelligence/iocs':'intelligence','intelligence/mitre':'attack-matrix','intelligence/honeypot':'deception','intelligence/fleet':'endpoints','settings/admin':'settings','settings/api-keys':'sources','settings/integrations':'sources',profile:'settings'}
@@ -58,6 +61,7 @@ function Shell({user,demo}:{user:RecordData,demo:boolean}){
  <Routes><Route path="/" element={<Navigate replace to={home}/>}/><Route path="/login" element={<Navigate replace to={home}/>}/>
  {Object.entries(redirects).map(([old,path])=><Route key={old} path={old} element={<Navigate replace to={'/'+path}/>}/>)}
  <Route path="overview" element={<Overview/>}/><Route path="rules" element={<Rules/>}/><Route path="sources" element={<Sources/>}/><Route path="settings" element={<SettingsPage/>}/>
+ <Route path="endpoints/:id?" element={<Endpoints/>}/><Route path="intelligence" element={<Intel/>}/><Route path="attack-matrix" element={<Matrix/>}/><Route path="vulnerabilities" element={<Vulnerabilities/>}/><Route path="phishing" element={<Phishing/>}/><Route path="deception/:id?" element={<Queue kind="deception"/>}/>
  <Route path="incidents/:id" element={<Case/>}/>
  {['alerts','incidents','events','hunting','audit'].map(p=><Route key={p} path={p+'/:id?'} element={<Queue key={p} kind={p}/>}/>)}
  <Route path="*" element={<Navigate replace to={home}/>}/></Routes></Suspense></main></div>

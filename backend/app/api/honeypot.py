@@ -34,7 +34,7 @@ def get_honeypot_stats():
     port_counts = db.session.query(
         ThreatEvent.destination_port, 
         func.count(ThreatEvent.id).label('total')
-    ).filter(ThreatEvent.destination_port.isnot(None)).group_by(ThreatEvent.destination_port).order_by(desc('total')).limit(5).all()
+    ).filter(ThreatEvent.source=="honeypot",ThreatEvent.destination_port.isnot(None)).group_by(ThreatEvent.destination_port).order_by(desc('total')).limit(5).all()
     
     top_ports = []
     for p in port_counts:
@@ -52,7 +52,7 @@ def get_honeypot_stats():
     country_counts = db.session.query(
         ThreatEvent.country_code, 
         func.count(ThreatEvent.id).label('total')
-    ).group_by(ThreatEvent.country_code).order_by(desc('total')).limit(5).all()
+    ).filter(ThreatEvent.source=="honeypot").group_by(ThreatEvent.country_code).order_by(desc('total')).limit(5).all()
     
     top_countries = [
         {"country": c[0] or "Unknown", "attacks": c[1]}

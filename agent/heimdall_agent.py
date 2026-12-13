@@ -1,172 +1,74 @@
+"""Foreground, outbound-only sensor. Sends only explicitly selected metadata."""
+import argparse
 import os
-import time
+import platform
 import socket
+import time
+import uuid
+from datetime import datetime, timezone
+from pathlib import Path
+from urllib.parse import urlsplit
+
 import psutil
-import threading
-import subprocess
-import socketio
-from watchdog.observers import Observer
-from watchdog.events import FileSystemEventHandler
+import requests
 
-# --- CONFIGURATION ---
-HEIMDALL_SERVER = os.environ.get("HEIMDALL_SERVER", "http://127.0.0.1:8080")
-AGENT_KEY = os.environ.get("EDR_AGENT_KEY", "dev-edr-agent-key")
-HOSTNAME = socket.gethostname()
-MONITOR_DIR = os.path.expanduser("~\\Documents")
-POLL_INTERVAL = 5 # seconds
 
-SUSPICIOUS_PROCESSES = ['mimikatz.exe', 'nc.exe', 'ncat.exe', 'psexec.exe', 'procdump.exe']
+def collect(host, watch, processes, previous):
+    metrics=dict(cpu=psutil.cpu_percent(),ram=psutil.virtual_memory().percent,
+                 disk=psutil.disk_usage(Path.home().anchor).percent,os=platform.system(),agent="2.0")
+    def event(action,**kwargs):
+        return dict(event_id=uuid.uuid4().hex,action=action,host=host,
+            timestamp=datetime.now(timezone.utc).isoformat(),**kwargs)
+    batch=[event("heartbeat",details={k:str(v) for k,v in metrics.items()})]
+    if watch:
+        for index,p in enumerate(watch.iterdir()):
+            if index>=500:
+                break
+            if p.is_file() and not p.is_symlink():
+                modified=p.stat().st_mtime_ns
+                if p in previous and previous[p]!=modified:
+                    batch.append(event("file.modified",details={"file":p.name}))
+                previous[p]=modified
+    if processes:
+        for proc in psutil.process_iter(["name"]):
+            if proc.info["name"] in processes:
+                batch.append(event("process.observed",process=proc.info["name"]))
+    return batch
 
-print(f"[*] Starting Heimdall Endpoint Agent on {HOSTNAME}...")
-print(f"[*] Connecting to SOC at: {HEIMDALL_SERVER}/edr")
 
-sio = socketio.Client()
-
-def get_telemetry():
-    return {
-        "cpu": psutil.cpu_percent(interval=None),
-        "ram": psutil.virtual_memory().percent,
-        "disk": psutil.disk_usage('/').percent if hasattr(psutil, 'disk_usage') else 0
-    }
-
-@sio.event(namespace='/edr')
-def connect():
-    print("[+] Connected to Heimdall SOC WebSocket.")
-    # Register agent
-    sio.emit('register', {
-        "hostname": HOSTNAME,
-        "ip": socket.gethostbyname(HOSTNAME),
-        "os": "Windows 10" if os.name == 'nt' else "Linux"
-    }, namespace='/edr')
-
-@sio.event(namespace='/edr')
-def disconnect():
-    print("[-] Disconnected from SOC.")
-
-@sio.on('isolate_command', namespace='/edr')
-def handle_isolation(data):
-    if not getattr(handle_isolation, 'is_isolated', False):
-        print("\n[!!!] CRITICAL: ISOLATION COMMAND RECEIVED FROM SOC [!!!]")
-        print("[!!!] EXECUTING KERNEL FIREWALL BLOCK [!!!]\n")
-        try:
-            # Safe demonstration: block SMB
-            subprocess.run(['netsh', 'advfirewall', 'firewall', 'add', 'rule', 'name="Heimdall_Isolation"', 'dir=in', 'action=block', 'protocol=TCP', 'localport=445'], check=False, stdout=subprocess.DEVNULL)
-            print("[+] Firewall rule 'Heimdall_Isolation' injected successfully.")
-            handle_isolation.is_isolated = True
-        except Exception as e:
-            print(f"[-] Failed to execute firewall isolation: {e}")
-
-@sio.on('unisolate_command', namespace='/edr')
-def handle_unisolation(data):
-    if getattr(handle_isolation, 'is_isolated', False):
-        print("\n[+] UNISOLATION COMMAND RECEIVED. RESTORING NETWORK.\n")
-        subprocess.run(['netsh', 'advfirewall', 'firewall', 'delete', 'rule', 'name="Heimdall_Isolation"'], check=False, stdout=subprocess.DEVNULL)
-        handle_isolation.is_isolated = False
-
-def telemetry_loop():
+def main():
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--api",required=True)
+    parser.add_argument("--hostname",default=socket.gethostname())
+    parser.add_argument("--watch",type=Path)
+    parser.add_argument("--process",action="append")
+    parser.add_argument("--once",action="store_true")
+    args=parser.parse_args()
+    url=urlsplit(args.api)
+    if (url.scheme!="https" and not (url.scheme=="http" and url.hostname in ("127.0.0.1","localhost"))) or url.username or url.query or url.fragment:
+        parser.error("Use an authorized HTTPS origin or loopback")
+    headers={"X-Source-Key":os.environ["HEIMDALL_SOURCE_KEY"]}
+    previous={}
     while True:
-        if sio.connected:
-            sio.emit('telemetry', {
-                "hostname": HOSTNAME,
-                "telemetry": get_telemetry()
-            }, namespace='/edr')
-        time.sleep(POLL_INTERVAL)
-
-def send_alert(event_type, severity, details):
-    if sio.connected:
-        sio.emit('alert', {
-            "hostname": HOSTNAME,
-            "event_type": event_type,
-            "severity": severity,
-            "details": details
-        }, namespace='/edr')
-        print(f"[+] Alert transmitted to SOC: {event_type}")
-
-class FIMEventHandler(FileSystemEventHandler):
-    def __init__(self):
-        self.modification_count = 0
-        self.last_reset = time.time()
-        
-    def on_modified(self, event):
-        if event.is_directory:
-            return
-            
-        now = time.time()
-        if now - self.last_reset > 10:
-            self.modification_count = 0
-            self.last_reset = now
-            
-        self.modification_count += 1
-        
-        if self.modification_count == 10:
-            send_alert(
-                event_type="Ransomware Behavior Detected (Mass File Modification)",
-                severity="Critical",
-                details={
-                    "directory": MONITOR_DIR,
-                    "trigger_file": event.src_path,
-                    "mitre_tactic": "Impact",
-                    "mitre_technique": "Data Encrypted for Impact (T1486)"
-                }
-            )
-
-def process_monitor():
-    print("[*] Process Monitor thread started.")
-    known_pids = set()
-    while True:
-        try:
-            for proc in psutil.process_iter(['pid', 'name', 'exe', 'cmdline']):
+        records=collect(args.hostname,args.watch,args.process,previous)
+        for start in range(0,len(records),100):
+            for attempt in range(4):
                 try:
-                    pid = proc.info['pid']
-                    if pid in known_pids:
-                        continue
-                    name = str(proc.info['name']).lower()
-                    if name in SUSPICIOUS_PROCESSES:
-                        send_alert(
-                            event_type="Suspicious Process Execution",
-                            severity="High",
-                            details={
-                                "process_name": name,
-                                "pid": pid,
-                                "executable": proc.info['exe'],
-                                "command_line": " ".join(proc.info['cmdline'] or []),
-                                "mitre_tactic": "Execution",
-                                "mitre_technique": "Command and Scripting Interpreter (T1059)"
-                            }
-                        )
-                    known_pids.add(pid)
-                except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.ZombieProcess):
+                    response=requests.post(args.api.rstrip("/")+"/api/v1/ingest",headers=headers,
+                        json=records[start:start+100],timeout=10,allow_redirects=False)
+                    if response.status_code==201 and not response.json()["rejected"]:
+                        break
+                    if response.status_code<500 and response.status_code!=429:
+                        raise SystemExit("Enrollment or event rejected. Check source configuration.")
+                except requests.RequestException:
                     pass
-        except Exception as e:
-            pass
-        time.sleep(POLL_INTERVAL)
+                if attempt==3:
+                    raise SystemExit("Delivery failed after retries")
+                time.sleep(2**attempt)
+        if args.once:
+            break
+        time.sleep(30)
 
-def start_fim():
-    print("[*] File Integrity Monitor (FIM) started.")
-    event_handler = FIMEventHandler()
-    observer = Observer()
-    
-    if not os.path.exists(MONITOR_DIR):
-        try: os.makedirs(MONITOR_DIR)
-        except Exception: pass
-            
-    if os.path.exists(MONITOR_DIR):
-        observer.schedule(event_handler, MONITOR_DIR, recursive=True)
-        observer.start()
-        try:
-            while True:
-                time.sleep(1)
-        except KeyboardInterrupt:
-            observer.stop()
-        observer.join()
 
-if __name__ == "__main__":
-    try:
-        sio.connect(HEIMDALL_SERVER, namespaces=['/edr'], auth={'token': AGENT_KEY})
-    except Exception as e:
-        print(f"[-] Failed to connect to SOC: {e}")
-        
-    threading.Thread(target=telemetry_loop, daemon=True).start()
-    threading.Thread(target=process_monitor, daemon=True).start()
-    
-    start_fim()
+if __name__=="__main__":
+    main()
