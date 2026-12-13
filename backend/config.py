@@ -1,9 +1,28 @@
 """No implicit loading of old developer or remote database configuration."""
 
 import os
+import re
 import secrets
 from pathlib import Path
+from urllib.parse import urlsplit, urlunsplit
 from cryptography.fernet import Fernet
+
+
+def database_uri(raw_url):
+    """Normalize postgres:// scheme and route IPv6-only Supabase direct hosts via IPv4 pooler."""
+    url = raw_url.replace("postgres://", "postgresql://", 1)
+    parts = urlsplit(url)
+    match = re.fullmatch(r"db\.([a-zA-Z0-9_-]+)\.supabase\.co", parts.hostname or "")
+    if not match:
+        return url
+    ref = match.group(1)
+    region = os.getenv("SUPABASE_POOLER_REGION", "ap-northeast-2")
+    pooler_host = os.getenv("SUPABASE_POOLER_HOST", f"aws-0-{region}.pooler.supabase.com")
+    user = parts.username or "postgres"
+    user_part = f"{user}.{ref}" if "." not in user else user
+    auth = f"{user_part}:{parts.password}" if parts.password is not None else user_part
+    netloc = f"{auth}@{pooler_host}:{parts.port or 5432}"
+    return urlunsplit((parts.scheme, netloc, parts.path, parts.query, parts.fragment))
 
 
 class Config:
@@ -49,15 +68,15 @@ class Config:
             Fernet(app.config["ENCRYPTION_KEY"])
             if app.config["SECRET_KEY"] == app.config["JWT_SECRET_KEY"]:
                 raise RuntimeError("Use distinct signing keys")
-            app.config["SQLALCHEMY_DATABASE_URI"] = os.environ["DATABASE_URL"].replace(
-                "postgres://", "postgresql://", 1
+            app.config["SQLALCHEMY_DATABASE_URI"] = database_uri(
+                os.environ["DATABASE_URL"]
             )
             app.config["RATELIMIT_STORAGE_URI"] = os.environ["REDIS_URL"]
             app.config["RATELIMIT_SWALLOW_ERRORS"] = True
             app.config["RATELIMIT_IN_MEMORY_FALLBACK_ENABLED"] = True
         else:
-            app.config["SQLALCHEMY_DATABASE_URI"] = os.getenv(
-                "SOC_DEV_URL", "sqlite:///development.db"
+            app.config["SQLALCHEMY_DATABASE_URI"] = database_uri(
+                os.getenv("SOC_DEV_URL", "sqlite:///development.db")
             )
             app.config["ENCRYPTION_KEY"] = os.getenv("ENCRYPTION_KEY")
         app.config["BATCH_SIZE"] = max(

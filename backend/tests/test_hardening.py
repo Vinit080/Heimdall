@@ -191,3 +191,20 @@ def test_production_requires_keys(monkeypatch):
     monkeypatch.delenv("SECRET_KEY", raising=False)
     with pytest.raises(RuntimeError, match="SECRET_KEY"):
         create_app("production")
+
+
+def test_supabase_direct_url_uses_ipv4_pooler(monkeypatch):
+    from config import database_uri
+
+    monkeypatch.delenv("SUPABASE_POOLER_REGION", raising=False)
+    monkeypatch.delenv("SUPABASE_POOLER_HOST", raising=False)
+    assert (
+        database_uri(
+            "postgres://postgres:pw@db.nnxxlymyqxojzxzckujt.supabase.co:5432/postgres?sslmode=require"
+        )
+        == "postgresql://postgres.nnxxlymyqxojzxzckujt:pw@aws-0-ap-northeast-2.pooler.supabase.com:5432/postgres?sslmode=require"
+    )
+    assert (
+        database_uri("postgresql://heimdall:pw@db.internal:5432/soc")
+        == "postgresql://heimdall:pw@db.internal:5432/soc"
+    )
