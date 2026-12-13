@@ -4,22 +4,26 @@ services:
     region: oregon
     plan: free
     ipAllowList: []
-    maxmemoryPolicy: noeviction
+    maxmemoryPolicy: allkeys-lru
   - type: web
     name: heimdall-backend
     runtime: python
+    region: oregon
+    plan: free
     rootDir: backend
-    autoDeploy: false
+    autoDeploy: true
     buildCommand: pip install -r requirements.lock
     startCommand: >-
       python -m flask --app run db upgrade &&
-      exec gunicorn -w 2 --threads 12 --bind 0.0.0.0:$PORT run:app
+      exec gunicorn -w 1 --threads 12 --bind 0.0.0.0:$PORT run:app
     healthCheckPath: /api/health/db
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.6
       - key: FLASK_CONFIG
         value: production
+      - key: TRUST_PROXY
+        value: "1"
       - key: DATABASE_URL
         sync: false
       - key: REDIS_URL

@@ -54,7 +54,3 @@ jobs:
           TEST_DEMO=1 pnpm exec playwright test
       - name: Check tracked source for secrets
         run: docker run --rm -v "$GITHUB_WORKSPACE:/src:ro" zricethezav/gitleaks:v8.24.3 dir --redact /src
-      - name: Build images without publishing
-        run: |
-          docker build ./backend
-          docker build ./frontend

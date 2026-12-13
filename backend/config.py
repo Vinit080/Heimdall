@@ -53,6 +53,8 @@ class Config:
                 "postgres://", "postgresql://", 1
             )
             app.config["RATELIMIT_STORAGE_URI"] = os.environ["REDIS_URL"]
+            app.config["RATELIMIT_SWALLOW_ERRORS"] = True
+            app.config["RATELIMIT_IN_MEMORY_FALLBACK_ENABLED"] = True
         else:
             app.config["SQLALCHEMY_DATABASE_URI"] = os.getenv(
                 "SOC_DEV_URL", "sqlite:///development.db"

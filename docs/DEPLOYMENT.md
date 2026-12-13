@@ -12,25 +12,20 @@ $env:FLASK_CONFIG = 'development'
 .\.venv\Scripts\python.exe run.py
 ```
 
-Bootstrap is interactive and restricted to an empty user table. In another terminal at the repository root run `pnpm --dir frontend dev`. Browse the Vite URL. It proxies /api to loopback port 8080. Run this separately from the demonstration launcher. For a different port set FLASK_PORT for the API and SOC_API for Vite. Development defaults to backend/instance/development.db. SOC_DEV_URL may point to a dedicated test database. Development signing keys change on restart and invalidate sessions. Configure an encryption key if testing legacy encrypted integrations.
+Bootstrap is interactive and restricted to an empty user table. If `frontend/dist` has been built (`pnpm --dir frontend build`), `run.py` serves the web bundle alongside `/api` on `http://127.0.0.1:8080/` (set `SERVE_FRONTEND=0` to run API-only). For hot-reloading UI work, run `pnpm --dir frontend dev` in another terminal at the repository root; Vite proxies `/api` to loopback port 8080. For a different port set `FLASK_PORT` for the API and `SOC_API` for Vite. Development defaults to `backend/instance/development.db`. `SOC_DEV_URL` may point to a dedicated test database. Development signing keys change on restart and invalidate sessions. Configure an encryption key if testing legacy encrypted integrations.
 
 Admin is the API name for Administrator. Create invitation codes in Settings. Convey codes over a private channel. Existing legacy user role labels must be reviewed and explicitly mapped to supported roles from an administrator account before they have v1 access. Rotate old credentials before accepting traffic.
 
-## Operational Compose rehearsal
+## Optional Celery worker & scheduler
 
-The Docker CLI was unavailable during local verification. Use a non-production machine with Docker Compose v2. Generate separate secrets once, outside any old .env. Save a protected copy in a password manager and restrict filesystem access. The generator refuses to overwrite an existing file.
+When running with Redis and PostgreSQL outside the demo launcher, start one Celery worker and one beat scheduler from `backend` with `FLASK_CONFIG`, `REDIS_URL`, `DATABASE_URL`, `SECRET_KEY`, `JWT_SECRET_KEY`, and `ENCRYPTION_KEY` exported:
 
 ```powershell
-python scripts/create_config.py
-docker compose --env-file .env.soc config --quiet
-docker compose --env-file .env.soc up --build -d
-docker compose --env-file .env.soc ps
-docker compose --env-file .env.soc exec backend flask --app run bootstrap administrator admin@example.org
+.\.venv\Scripts\celery.exe -A app.celery_worker:celery worker --concurrency=1 --loglevel=INFO
+.\.venv\Scripts\celery.exe -A app.celery_worker:celery beat --schedule=instance/beat
 ```
 
-The database initialization script creates a non-superuser for a new isolated volume. The role can create and own application tables. Separate runtime grants from schema ownership before wider use. The one-shot migrate service waits for database and broker health. Backend, worker and scheduler depend on it. Ingress is bound to 127.0.0.1:8080. No sensor listeners, mail polling, synthetic producers or public tunnels are launched. Run only one scheduler. The worker retries database outages with backoff. It checks endpoint silence once per minute. Development without a worker can run `python -m flask --app run check-endpoints` from the backend environment. System Health shows broker connection and queue depth where configured.
-
-Use `docker compose --env-file .env.soc down` to stop without erasing the volume. Never remove a retained database volume as an upgrade step. Changes to bootstrap database passwords in the file do not rotate existing database accounts.
+Development without a worker can run `python -m flask --app run check-endpoints` from the backend environment. System Health shows broker connection and queue depth where configured.
 
 ## Migrations and history
 
@@ -64,10 +59,10 @@ Restore under a role able to own recreated objects. Confirm row counts, migratio
 
 ### Render Blueprint
 
-The Blueprint connects heimdall-backend to a free Oregon Key Value instance through its internal connection string. Public inbound Redis access is disabled. The web service still requires a valid managed DATABASE_URL, distinct signing keys and the existing Fernet encryption key. Keep secrets outside version control. Sync the Blueprint when changing service definitions. A manual web-service deploy by itself does not provision dependencies.
+The Blueprint connects `heimdall-backend` (`region: oregon`, `plan: free`, `TRUST_PROXY=1`) to a free Oregon Key Value instance (`maxmemoryPolicy: allkeys-lru`) through its internal connection string. Public inbound Redis access is disabled, and `Production` enables `RATELIMIT_SWALLOW_ERRORS` with in-memory fallback so transient Redis outages never break requests. The web service still requires a valid managed `DATABASE_URL`, distinct signing keys and the existing Fernet encryption key. Keep secrets outside version control. Sync the Blueprint when changing service definitions. A manual web-service deploy by itself does not provision dependencies.
 
-Before Gunicorn starts, the service runs the Alembic upgrade once per launch. A failed migration stops startup. The readiness path checks users.active and executions. Verify /api/v1/environment and /api/health/db through the intended web proxy as well as directly. Do not run concurrent schema upgrades. The free Key Value plan has no persistent storage. Use it for transient rate counters on this academic installation. No Celery worker or scheduler is provisioned by this Blueprint. See [Render Blueprint reference](https://render.com/docs/blueprint-spec) and [free instance limits](https://render.com/docs/free).
+Before Gunicorn (`-w 1 --threads 12`) starts, the service runs the Alembic upgrade once per launch. A failed migration stops startup. The readiness path checks `users.active` and `executions`. Verify `/api/v1/environment` and `/api/health/db` through the intended web proxy as well as directly. Do not run concurrent schema upgrades. The free Key Value plan has no persistent storage. Use it for transient rate counters on this academic installation. No Celery worker or scheduler is provisioned by this Blueprint. See [Render Blueprint reference](https://render.com/docs/blueprint-spec) and [free instance limits](https://render.com/docs/free).
 
 ### Public release gate
 
-The Render manifest disables Git-triggered web deploys. Blueprint configuration syncs can still trigger a deploy. Review Vercel project settings independently before any remote push. Terminate HTTPS with managed certificates, force redirects at the trusted edge and enable HSTS only after HTTPS validation. Use HTTPS between hosts, authenticated Redis and verified database TLS for cross-host services. Keep the API private behind a proxy that overwrites forwarding headers. TRUST_PROXY=1 is only for the known single-proxy layout. Validate effective client IP behavior under additional proxies. Configure the support host to serve the same bundle and route /api to this backend. Exercise CSP, streaming, session revocation, role separation, restore and rotation in staging before approval. The Terraform files are reference host provisioning only. Never apply them as a release procedure.
+The Render manifest enables Git-triggered web deploys (`autoDeploy: true`), and Blueprint configuration syncs trigger on `render.yaml` updates. Review Vercel project settings independently before any remote push. Terminate HTTPS with managed certificates, force redirects at the trusted edge and enable HSTS only after HTTPS validation. Use HTTPS between hosts, authenticated Redis and verified database TLS for cross-host services. Keep the API private behind a proxy that overwrites forwarding headers. TRUST_PROXY=1 is only for the known single-proxy layout. Validate effective client IP behavior under additional proxies. Configure the support host to serve the same bundle and route /api to this backend. Exercise CSP, streaming, session revocation, role separation, restore and rotation in staging before approval. The Terraform files are reference host provisioning only. Never apply them as a release procedure.

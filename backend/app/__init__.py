@@ -114,7 +114,9 @@ def create_app(config_name="default"):
                 "Referrer-Policy": "no-referrer",
             }
         )
-        if request.endpoint in ("web", "root") and app.config["DEMO"]:
+        if request.endpoint in ("web", "root") and (
+            app.config["DEMO"] or app.config.get("SERVE_FRONTEND")
+        ):
             response.headers["Content-Security-Policy"] = (
                 "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'"
             )
@@ -167,3 +169,25 @@ def create_app(config_name="default"):
         }
 
     return app
+
+
+def mount_frontend(app, dist):
+    """Serve a built SPA bundle alongside the API without a separate proxy."""
+    from flask import send_from_directory
+
+    app.config["SERVE_FRONTEND"] = True
+
+    @app.get("/<path:path>")
+    def web(path):
+        if path == "api" or path.startswith("api/"):
+            abort(404)
+        filename = path if "." in path else "index.html"
+        # Some Windows MIME registries have an empty entry for WebP.
+        mimetype = "image/webp" if filename.endswith(".webp") else None
+        return send_from_directory(dist, filename, mimetype=mimetype)
+
+    @app.after_request
+    def spa(response):
+        if request.path == "/":
+            return send_from_directory(dist, "index.html")
+        return response
