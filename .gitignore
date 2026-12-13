@@ -58,3 +58,8 @@ venv.bak/
 .DS_Store
 Thumbs.db
 *.log
+
+frontend/test-results/
+frontend/playwright-report/
+*.db-*
+backend/instance/

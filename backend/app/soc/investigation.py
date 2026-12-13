@@ -103,7 +103,10 @@ def case_view(i):
     related_alerts=Alert.query.filter_by(incident_id=i.id).all()
     ids=[a.id for a in related_alerts]
     history=Activity.query.filter(or_(Activity.incident_id==i.id,Activity.alert_id.in_(ids))).order_by(Activity.created)
-    return dict(**row(i),alerts=[row(a) for a in related_alerts],events=[row(e,"raw") for e in related(ids)],
+    mapping={}
+    for aid,eid in db.session.execute(select(links).where(links.c.alert_id.in_(ids))):
+        mapping.setdefault(eid,[]).append(aid)
+    return dict(**row(i),alerts=[row(a) for a in related_alerts],events=[dict(**row(e,"raw"),alerts=mapping[e.id]) for e in related(ids)],
         evidence=[row(e) for e in Evidence.query.filter_by(incident_id=i.id)],
         history=[row(h) for h in history])
 

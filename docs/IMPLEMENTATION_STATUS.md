@@ -6,3 +6,4 @@ Allowed statuses are NOT STARTED, IN PROGRESS, IMPLEMENTED, VERIFIED and BLOCKED
 1â€“7 NOT STARTED. Docker runtime BLOCKED locally.
 1 VERIFIED for in-memory login, pending MFA rejection, compatibility gates and fresh + populated SQLite upgrade (row counts and integrity preserved). 31 tests passed after retiring insecure public route expectations. Invitation UI pending. PostgreSQL untested.
 2 VERIFIED for core API batch, UTC, rejection, deduplication, escalation, lifecycle, revocation and read restrictions on SQLite (2 integration tests). UI integration follows. Late events across batches require replay.
+3 VERIFIED build, Chrome login guard, theme persistence, upload, alert inspection, incident transition and overview width at 390, 1280, 1440 and 1920. Report buttons and module pivots depend on phases 4–5.
