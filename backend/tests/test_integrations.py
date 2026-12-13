@@ -44,14 +44,14 @@ def test_security_config_encryption(app):
 
     with app.app_context():
         sec = SecurityConfig(user_id=1, provider="intel")
-        sec.set_config({"engine_key": "VAULT-KEY-123", "mesh_token": "TOKEN-456"})
+        sec.set_config({"engine_key": "example-engine-value", "mesh_token": "example-token-value"})
         db.session.add(sec)
         db.session.commit()
 
-        assert sec.config_data != "VAULT-KEY-123"
+        assert "example-engine-value" not in sec.config_data
         loaded = sec.get_config()
-        assert loaded["engine_key"] == "VAULT-KEY-123"
-        assert loaded["mesh_token"] == "TOKEN-456"
+        assert loaded["engine_key"] == "example-engine-value"
+        assert loaded["mesh_token"] == "example-token-value"
 
 
 def test_ai_phishing_analysis_heuristics(client):
