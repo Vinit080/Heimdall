@@ -4,3 +4,4 @@ Allowed statuses are NOT STARTED, IN PROGRESS, IMPLEMENTED, VERIFIED and BLOCKED
 
 0 VERIFIED · source inventory, SQLite backup integrity, baseline test/build/lint. See AUDIT_REPORT.md.
 1–7 NOT STARTED. Docker runtime BLOCKED locally.
+1 VERIFIED for in-memory login, pending MFA rejection, compatibility gates and fresh + populated SQLite upgrade (row counts and integrity preserved). 31 tests passed after retiring insecure public route expectations. Invitation UI pending. PostgreSQL untested.

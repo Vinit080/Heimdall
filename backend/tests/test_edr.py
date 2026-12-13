@@ -1,10 +1,11 @@
+from conftest import provision
 from app.models.agent import Agent
 from app.models.case import Case
 from app import db
 
 
 def get_token(client, username='edr_admin'):
-    client.post('/api/auth/register', json={
+    provision(client, json={
         'username': username,
         'email': f'{username}@threatnexus.io',
         'password': 'Password123!'
@@ -113,12 +114,4 @@ def test_edr_isolate_and_unisolate_authorized(client, app):
 
     headers = {"Authorization": f"Bearer {admin_token}"}
 
-    # Isolate
-    res = client.post('/api/edr/agents/agt-300/isolate', headers=headers)
-    assert res.status_code == 200
-    assert res.get_json()["status"] == "Isolated"
-
-    # Unisolate (toggle)
-    res2 = client.post('/api/edr/agents/agt-300/isolate', headers=headers)
-    assert res2.status_code == 200
-    assert res2.get_json()["status"] == "Online"
+    assert client.post("/api/edr/agents/agt-300/isolate",headers=headers).status_code==410

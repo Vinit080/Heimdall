@@ -1,10 +1,11 @@
+from conftest import provision
 def get_admin_auth_header(client):
     register_data = {
         "username": "rbac_admin",
         "email": "rbac_admin@threatnexus.com",
         "password": "Password123!"
     }
-    client.post('/api/auth/register', json=register_data)
+    provision(client, json=register_data)
     login_resp = client.post('/api/auth/login', json={
         "username": "rbac_admin",
         "password": "Password123!"

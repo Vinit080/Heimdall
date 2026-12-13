@@ -1,3 +1,4 @@
+from conftest import provision
 from app.models.integration import MailIntegration, get_fernet
 from app import db
 
@@ -24,7 +25,7 @@ def test_mail_integration_encryption(app):
         assert integration.decrypted_password == "SuperSecretPassword123!"
 
 
-def test_mail_integration_legacy_plaintext_fallback(app):
+def test_mail_integration_rejects_plaintext(app):
     with app.app_context():
         integration = MailIntegration(
             user_id=1,
@@ -37,8 +38,7 @@ def test_mail_integration_legacy_plaintext_fallback(app):
         db.session.add(integration)
         db.session.commit()
 
-        # Fallback should gracefully return the plaintext password
-        assert integration.decrypted_password == "PlainPassword"
+        assert integration.decrypted_password is None
 
 
 def test_security_config_encryption(app):
@@ -57,7 +57,7 @@ def test_security_config_encryption(app):
 
 def test_ai_phishing_analysis_heuristics(client):
     # Register & login
-    client.post('/api/auth/register', json={
+    provision(client, json={
         'username': 'aiuser',
         'email': 'ai@heimdall.local',
         'password': 'Password123!'

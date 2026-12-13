@@ -1,9 +1,10 @@
+from conftest import provision
 from app import db
 from app.models.threat_event import ThreatEvent
 
 
 def get_token(client, username='honeypotuser'):
-    client.post('/api/auth/register', json={
+    provision(client, json={
         'username': username,
         'email': f'{username}@heimdall.local',
         'password': 'Password123!'

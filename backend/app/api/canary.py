@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime, timezone
 from flask import request, jsonify
 from flask_jwt_extended import jwt_required
-from app import db, socketio
+from app import db
 from app.api import bp
 from app.models.canary_token import CanaryToken
 from app.models.threat_event import ThreatEvent
@@ -73,7 +73,7 @@ def trigger_canary(token_id):
         return jsonify({"message": "Invalid API Key or expired token"}), 401
 
     attacker_ip = request.remote_addr
-    user_agent = request.headers.get('User-Agent', 'Unknown')
+
     now = datetime.now(timezone.utc)
 
     # 1. Update Token Hit Telemetry
@@ -85,7 +85,7 @@ def trigger_canary(token_id):
     new_threat = ThreatEvent(
         timestamp=now,
         source_ip=attacker_ip,
-        country_code="UNKNOWN",
+        country_code=None,
         destination_port=443 if request.is_secure else 80,
         protocol="HTTP/HTTPS",
         threat_type="Honey-Token Triggered",
@@ -95,36 +95,4 @@ def trigger_canary(token_id):
     db.session.add(new_threat)
     db.session.commit()
 
-    # 3. Real-Time Socket.IO Alert broadcast to all active analysts
-    try:
-        socketio.emit('new_threat', {
-            "id": str(new_threat.id),
-            "source_ip": attacker_ip,
-            "threat_type": f"CANARY TRIPPED: {token.name}",
-            "severity": "Critical",
-            "country": "UNKNOWN",
-            "timestamp": now.isoformat()
-        })
-    except Exception as e:
-        print(f"[CANARY] WebSocket broadcast error: {e}")
-
-    # 4. Optional Discord Alert
-    try:
-        from app.services.notifier import send_discord_alert
-        import threading
-        alert_data = {
-            'sha256': f"TRAP: {token.name}",
-            'threat_score': 100,
-            'entropy': 0,
-            'indicators_found': [
-                f"IP: {attacker_ip}",
-                f"Agent: {user_agent}",
-                f"Trap Name: {token.name}"
-            ]
-        }
-        threading.Thread(target=send_discord_alert, args=(alert_data,)).start()
-    except Exception:
-        pass
-
-    # Return deceptive generic response so attacker thinks it was invalid credentials
-    return jsonify({"message": "Invalid credentials or unauthorized"}), 401
+    return jsonify({"message":"Invalid credentials"}),401

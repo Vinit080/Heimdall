@@ -7,10 +7,7 @@ from flask import current_app
 def get_fernet():
     key = current_app.config.get('ENCRYPTION_KEY')
     if not key:
-        if current_app.config.get('TESTING') or current_app.config.get('DEBUG'):
-            key = b'sixkO4UjV5Fz_O_5X01n2vYmB87J4tE0WjBf9F4h8E0='
-        else:
-            raise RuntimeError("CRITICAL SECURITY ERROR: ENCRYPTION_KEY must be configured in production!")
+        raise RuntimeError("Configure a stable encryption key")
     elif isinstance(key, str):
         key = key.encode('utf-8')
     return Fernet(key)
@@ -50,8 +47,7 @@ class MailIntegration(db.Model):
         try:
             return get_fernet().decrypt(self.imap_password.encode()).decode()
         except Exception:
-            # Fallback if existing passwords weren't encrypted
-            return self.imap_password
+            return None
 
     def to_dict(self):
         return {

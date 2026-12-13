@@ -1,5 +1,6 @@
+from conftest import provision
 def get_token(client, username='threatuser', role='User'):
-    client.post('/api/auth/register', json={
+    provision(client, json={
         'username': username,
         'email': f'{username}@heimdall.local',
         'password': 'Password123!'
@@ -36,7 +37,8 @@ def test_create_and_update_threat(client):
 
 
 def test_threat_hunt_endpoint(client):
-    res = client.post('/api/hunt', json={'query': 'index=honeypot'})
+    assert client.post('/api/hunt',json={}).status_code == 401
+    res = client.post('/api/hunt',headers={'Authorization':'Bearer '+get_token(client)}, json={'query': 'index=honeypot'})
     assert res.status_code == 200
     data = res.get_json()
     assert 'events' in data

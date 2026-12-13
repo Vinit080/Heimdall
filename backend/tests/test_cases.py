@@ -1,5 +1,6 @@
+from conftest import provision
 def get_token(client, username='caseuser', role='User'):
-    client.post('/api/auth/register', json={
+    provision(client, json={
         'username': username,
         'email': f'{username}@heimdall.local',
         'password': 'Password123!'

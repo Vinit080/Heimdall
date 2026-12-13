@@ -10,7 +10,7 @@ from sqlalchemy import func, desc
 def get_honeypot_events():
     """Returns the latest threat events from the database."""
     # We query the latest 20 events. (Ideally filtered by source='honeypot' if using multiple sources)
-    recent_events = ThreatEvent.query.order_by(ThreatEvent.timestamp.desc()).limit(20).all()
+    recent_events = ThreatEvent.query.filter_by(source='honeypot').order_by(ThreatEvent.timestamp.desc()).limit(20).all()
     
     events = [
         {
@@ -137,21 +137,6 @@ def upload_virus_to_honeypot():
         threat_level = "High"
     elif threat_score >= 20:
         threat_level = "Medium"
-
-    # Discord Alert Integration
-        try:
-            from app.services.notifier import send_discord_alert
-            if threat_level in ["High", "Critical"]:
-                import threading
-                alert_data = {
-                    'sha256': sha256_hash,
-                    'threat_score': threat_score,
-                    'entropy': round(entropy, 2),
-                    'indicators_found': found_indicators
-                }
-                threading.Thread(target=send_discord_alert, args=(alert_data,)).start()
-        except ImportError:
-            pass
 
     result = {
         "message": "File statically analyzed by Heimdall Core Engine",

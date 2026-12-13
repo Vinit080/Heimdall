@@ -122,12 +122,4 @@ def get_agents():
 @bp.route('/edr/agents/<agent_id>/isolate', methods=['POST'])
 @require_permission('edr:isolate')
 def isolate_agent(agent_id):
-    agent = db.session.get(Agent, agent_id)
-    if not agent:
-        return jsonify({"error": "Agent not found"}), 404
-        
-    agent.status = 'Isolated' if agent.status != 'Isolated' else 'Online'
-    db.session.commit()
-    
-    return jsonify(agent.to_dict()), 200
-
+    return {"error":"Remote actions retired"},410
