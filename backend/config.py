@@ -4,7 +4,7 @@ import os
 import re
 import secrets
 from pathlib import Path
-from urllib.parse import urlsplit, urlunsplit
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from cryptography.fernet import Fernet
 
 
@@ -12,9 +12,16 @@ def database_uri(raw_url):
     """Normalize postgres:// scheme and route IPv6-only Supabase direct hosts via IPv4 pooler."""
     url = raw_url.replace("postgres://", "postgresql://", 1)
     parts = urlsplit(url)
-    match = re.fullmatch(r"db\.([a-zA-Z0-9_-]+)\.supabase\.co", parts.hostname or "")
+    host = parts.hostname or ""
+    match = re.fullmatch(r"db\.([a-zA-Z0-9_-]+)\.supabase\.co", host)
+    query = parts.query
+    if match or host.endswith(".pooler.supabase.com"):
+        params = dict(parse_qsl(query, keep_blank_values=True))
+        if "sslmode" not in params:
+            params["sslmode"] = "require"
+            query = urlencode(params)
     if not match:
-        return url
+        return urlunsplit((parts.scheme, parts.netloc, parts.path, query, parts.fragment))
     ref = match.group(1)
     region = os.getenv("SUPABASE_POOLER_REGION", "ap-northeast-2")
     pooler_host = os.getenv("SUPABASE_POOLER_HOST", f"aws-0-{region}.pooler.supabase.com")
@@ -22,7 +29,7 @@ def database_uri(raw_url):
     user_part = f"{user}.{ref}" if "." not in user else user
     auth = f"{user_part}:{parts.password}" if parts.password is not None else user_part
     netloc = f"{auth}@{pooler_host}:{parts.port or 5432}"
-    return urlunsplit((parts.scheme, netloc, parts.path, parts.query, parts.fragment))
+    return urlunsplit((parts.scheme, netloc, parts.path, query, parts.fragment))
 
 
 class Config:

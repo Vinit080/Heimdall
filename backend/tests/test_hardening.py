@@ -200,7 +200,7 @@ def test_supabase_direct_url_uses_ipv4_pooler(monkeypatch):
     monkeypatch.delenv("SUPABASE_POOLER_HOST", raising=False)
     assert (
         database_uri(
-            "postgres://postgres:pw@db.nnxxlymyqxojzxzckujt.supabase.co:5432/postgres?sslmode=require"
+            "postgres://postgres:pw@db.nnxxlymyqxojzxzckujt.supabase.co:5432/postgres"
         )
         == "postgresql://postgres.nnxxlymyqxojzxzckujt:pw@aws-0-ap-northeast-2.pooler.supabase.com:5432/postgres?sslmode=require"
     )
