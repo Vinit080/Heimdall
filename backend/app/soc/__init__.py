@@ -10,7 +10,7 @@ ROLES = {"Admin","SOC Manager","Tier 1 Analyst","Tier 2 Analyst","Auditor","Demo
 
 @soc.before_request
 def authorize():
-    if request.endpoint in {"soc.ingest","soc.accept","soc.environment"}:
+    if request.endpoint in {"soc.ingest","soc.accept","soc.environment","soc.intake","soc.track"}:
         return
     verify_jwt_in_request()
     if g.actor.role not in ROLES:
@@ -60,4 +60,4 @@ def register_commands(app):
         db.session.commit()
 
 
-from . import accounts,telemetry,investigation,security  # noqa: E402,F401
+from . import accounts,telemetry,investigation,security,operations,reports  # noqa: E402,F401

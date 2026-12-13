@@ -5,6 +5,8 @@ import {LayoutDashboard,Siren,Layers3,Logs,ScanSearch,ShieldCheck,Activity,Panel
 import {Context,Dialog,Load,Options,api,cache,token,signout,useData,values,type RecordData} from './soc/shared'
 import {Endpoints,Intel,Matrix,Vulnerabilities,Phishing} from './soc/Security'
 import {Radar,Network,Bug,Monitor,Mail,Radio} from 'lucide-react'
+import {Support,Live,Intake,Reports,Playbooks} from './soc/Operations'
+import {Workflow,FileText,Inbox} from 'lucide-react'
 import Overview from './soc/Overview'
 import Queue from './soc/Queue'
 import {SettingsPage,Rules,Sources} from './soc/Admin'
@@ -13,6 +15,7 @@ const groups=[
  ['Operations',['overview','Overview',LayoutDashboard],['alerts','Alert Center',Siren],['incidents','Incidents',Layers3],['events','Event Explorer',Logs],['hunting','Threat Hunting',ScanSearch]],
  ['Threat Intelligence',['intelligence','Intelligence Hub',Radar],['attack-matrix','MITRE ATT&CK',Network],['vulnerabilities','Vulnerabilities',Bug]],
  ['Infrastructure',['endpoints','Endpoints',Monitor],['deception','Deception',Radio],['phishing','Phishing Analysis',Mail],['sources','Data Sources',Database]],
+ ['Response',['playbooks','Playbooks',Workflow],['tickets','Support Intake',Inbox],['reports','Reports',FileText]],
  ['Administration',['rules','Detection Rules',ShieldCheck],['audit','Audit Logs',SquareTerminal],['settings','Settings',Settings]]
 ] as [string,...[string,string,typeof Search][]][]
 const redirects:Record<string,string>={dashboard:'overview',cases:'incidents',register:'login',demo:'demo-lab',preview:'demo-lab','intelligence/iocs':'intelligence','intelligence/mitre':'attack-matrix','intelligence/honeypot':'deception','intelligence/fleet':'endpoints','settings/admin':'settings','settings/api-keys':'sources','settings/integrations':'sources',profile:'settings'}
@@ -55,12 +58,12 @@ function Shell({user,demo}:{user:RecordData,demo:boolean}){
  <div className="work"><header><button className="mobile" title="Navigation" onClick={()=>open(true)}><Menu/></button><button className="desktop plain" title="Toggle sidebar" onClick={()=>collapse(!collapsed)}><PanelLeft/></button>
  <span className="crumb">Workspace <ChevronRight/> {title}</span>
  <button className="search" aria-label="Search" onClick={()=>show(true)}><Search/><span>Search workspace</span><kbd>Ctrl K</kbd></button>
- <small className="env"><Activity/>{demo?'Demo lab':'Operational'}</small>
+ <Live/><small className="env"><Activity/>{demo?'Demo lab':'Operational'}</small>
  <select title="Timezone" aria-label="Timezone" value={zone} onChange={e=>{setZone(e.target.value);localStorage.setItem('zone',e.target.value)}}><Options items={['UTC','Local']}/></select></header>
  <main key={page} className="workspace"><Suspense fallback={<div className="skeleton">Loading…</div>}>
  <Routes><Route path="/" element={<Navigate replace to={home}/>}/><Route path="/login" element={<Navigate replace to={home}/>}/>
  {Object.entries(redirects).map(([old,path])=><Route key={old} path={old} element={<Navigate replace to={'/'+path}/>}/>)}
- <Route path="overview" element={<Overview/>}/><Route path="rules" element={<Rules/>}/><Route path="sources" element={<Sources/>}/><Route path="settings" element={<SettingsPage/>}/>
+ <Route path="playbooks" element={<Playbooks/>}/><Route path="tickets" element={<Intake tickets/>}/><Route path="reports" element={<Reports/>}/><Route path="notifications" element={<Intake/>}/><Route path="overview" element={<Overview/>}/><Route path="rules" element={<Rules/>}/><Route path="sources" element={<Sources/>}/><Route path="settings" element={<SettingsPage/>}/>
  <Route path="endpoints/:id?" element={<Endpoints/>}/><Route path="intelligence" element={<Intel/>}/><Route path="attack-matrix" element={<Matrix/>}/><Route path="vulnerabilities" element={<Vulnerabilities/>}/><Route path="phishing" element={<Phishing/>}/><Route path="deception/:id?" element={<Queue kind="deception"/>}/>
  <Route path="incidents/:id" element={<Case/>}/>
  {['alerts','incidents','events','hunting','audit'].map(p=><Route key={p} path={p+'/:id?'} element={<Queue key={p} kind={p}/>}/>)}
@@ -74,5 +77,5 @@ function Session({demo}:{demo:boolean}){
  if(!token())return <Routes><Route path="/login" element={<Login demo={demo}/>}/><Route path="*" element={<Navigate replace to="/login"/>}/></Routes>
  return <Load query={me}>{user=><Shell demo={demo} user={user}/>}</Load>
 }
-function Start(){const env=useData('/environment');return <Load query={env}>{d=><Session demo={d.demo}/>}</Load>}
+function Start(){const env=useData('/environment');if(window.location.hostname.startsWith('support.')||window.location.pathname==='/support')return <Support/>;return <Load query={env}>{d=><Session demo={d.demo}/>}</Load>}
 export default function App(){return <QueryClientProvider client={cache}><BrowserRouter><Start/></BrowserRouter></QueryClientProvider>}

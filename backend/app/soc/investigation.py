@@ -142,6 +142,10 @@ def investigate(iid):
             abort(400)
         i.checklist=checks
         log(i,"Checklist",", ".join(checks) or "Cleared")
+    if data.get("status")=="Closed" or "merge" in data:
+        from .operations import Execution
+        if Execution.query.filter(Execution.incident_id.in_([iid,data.get("merge") if type(data.get("merge"))==int else iid]),Execution.state=="Pending").first():
+            abort(409,"Review pending response requests before closure or merge")
     if "status" in data:
         status=data["status"]
         if i.status=="Closed":

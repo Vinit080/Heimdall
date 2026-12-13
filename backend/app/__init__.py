@@ -91,7 +91,7 @@ def create_app(config_name="default"):
             data = response.get_json()
             response.set_data(app.json.dumps({"error":data.get("error") or data.get("msg") or
                 data.get("message") or "Request failed", "request_id":trace,"status":response.status_code}))
-        if request.method in ("POST","PUT","PATCH","DELETE") or request.endpoint == "soc.download":
+        if request.method in ("POST","PUT","PATCH","DELETE") or request.endpoint in ("soc.download","soc.report"):
             db.session.rollback()
             try:
                 path = request.path if request.url_rule else "(unknown)"

@@ -1,5 +1,6 @@
 import {useState} from 'react'
 import {Link,useParams} from 'react-router-dom'
+import {Brief} from './Operations'
 import {Assign,EventList} from './Queue'
 import {Time,Technical,Load,Panel,Badge,Options,severities,stages,useAction,useData,useSoc,values,type RecordData} from './shared'
 
@@ -24,14 +25,14 @@ export default function Case(){
  {feedback}<div className="tabs">{['Overview','Timeline','Evidence','Affected assets','Related alerts','Threat intelligence','ATT&CK mapping','Response actions','Analyst notes','Activity history'].map(t=><button key={t} aria-pressed={tab===t} onClick={()=>show(t)}>{t}</button>)}</div>
  {tab==='Overview'?<div className="split"><Panel title="Investigation"><div className="stack pad"><p>{d.description}</p><div className="row"><Time value={d.created}/><Badge value={d.assignee||'Unassigned'}/><code>{d.category}</code></div>
  {d.resolution&&<div className="callout">Resolution · {d.resolution} <Time value={d.closed}/></div>}
- <h3>Evidence relationships</h3><div className="tree"><b>INC-{id}</b>{d.alerts.map((a:RecordData)=><div key={a.id}><b>AL-{a.id} · {a.title}</b>{d.events.filter((e:RecordData)=>e.alerts?.includes(a.id)).map((e:RecordData)=><div key={e.id}><code>EV-{e.id}</code> → {[e.host,e.user,e.src,e.dst,e.details.file,e.indicator].filter(Boolean).join(' · ')}</div>)}</div>)}</div></div></Panel>
+ {investigate&&<Brief id={id!}/>}<h3>Evidence relationships</h3><div className="tree"><b>INC-{id}</b>{d.alerts.map((a:RecordData)=><div key={a.id}><b>AL-{a.id} · {a.title}</b>{d.events.filter((e:RecordData)=>e.alerts?.includes(a.id)).map((e:RecordData)=><div key={e.id}><code>EV-{e.id}</code> → {[e.host,e.user,e.src,e.dst,e.details.file,e.indicator].filter(Boolean).join(' · ')}</div>)}</div>)}</div></div></Panel>
  <Panel title="Investigation checklist"><div className="pad stack">{['Evidence reviewed','Scope confirmed','Recovery verified'].map(c=><label key={c}><input type="checkbox" disabled={!can} checked={d.checklist.includes(c)} onChange={e=>patch({checklist:e.target.checked?[...d.checklist,c]:d.checklist.filter((v:string)=>v!==c)})}/>{c}</label>)}<small>Review evidence before closure.</small></div></Panel></div>
  :<Panel title={tab}><div className="stack pad">
  {tab==='Evidence'?<>{can&&<label className="upload">Attach text evidence<input type="file" accept=".txt,.log,.csv,.json" onChange={e=>{if(e.target.files?.length){const f=new FormData();f.append('file',e.target.files[0]);run(path+'/evidence',f);e.target.value=''}}}/></label>}
  {d.evidence.map((e:RecordData)=><div key={e.id}><button disabled={!investigate} onClick={()=>run('/evidence/'+e.id,undefined,'download')}>{e.name}</button> · {e.actor} · <Time value={e.created}/><Technical value={e.sha256}/></div>)}<EventList rows={d.events}/></>
  :tab==='Related alerts'||tab==='ATT&CK mapping'?d.alerts.map((a:RecordData)=><div key={a.id}>AL-{a.id} · {a.title} · {a.rule.technique||'No mapping'} {user.role!=='Auditor'&&<Link to={tab==='Related alerts'?'/alerts/'+a.id:'/attack-matrix?q='+(a.rule.technique||'')}>Inspect →</Link>}</div>)
  :tab==='Affected assets'||tab==='Threat intelligence'?<>{!nodes.size&&<p>No observed entities</p>}{[...nodes].map(n=><div key={n}><code>{n}</code> {user.role!=='Auditor'&&<Link to={(tab==='Affected assets'?'/events':'/intelligence')+'?q='+encodeURIComponent(n)}>Investigate →</Link>}</div>)}</>
- :tab==='Response actions'?<Link to={'/playbooks?incident_id='+id}>Review simulated response requests →</Link>
+ :tab==='Response actions'?<>{user.role!=='Auditor'&&<Link to={'/playbooks?incident_id='+id}>Review simulated response requests →</Link>}{d.history.filter((h:RecordData)=>/approval|response/i.test(h.kind)).map((h:RecordData)=><p key={h.id}>{h.kind} · {h.text}</p>)}</>
  :<>{tab==='Analyst notes'&&can&&<form className="row" onSubmit={e=>{e.preventDefault();const f=e.currentTarget;run(path,values(f),'PATCH',()=>f.reset())}}><input className="grow" required name="note" placeholder="Document findings and references"/><button>Add note</button></form>}
  {(tab==='Timeline'?timeline:d.history).filter((h:RecordData)=>tab!=='Analyst notes'||h.kind==='Note').map((h:RecordData,index:number)=><div className="entry" key={index}><Time value={h.created}/> · {h.actor||'Sensor'} · {h.kind}<p>{h.text}</p></div>)}
  {tab==='Analyst notes'&&!d.history.some((h:RecordData)=>h.kind==='Note')&&<p>No notes yet</p>}</>}
