@@ -1,3 +1,4 @@
+import Brand from "../Brand";
 import { useState, useEffect } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Bell } from "lucide-react";
@@ -18,7 +19,7 @@ import {
   type RecordData,
 } from "./shared";
 
-export function Live() {
+export function NotificationCenter() {
   const [status, set] = useState("Connecting");
   const { user } = useSoc(),
     notifications = useData(user.role === "Auditor" ? "" : "/notifications");
@@ -77,12 +78,20 @@ export function Live() {
   }, []);
   return (
     <>
-      <small className="connection" role="status">
+      <small
+        className={"connection " + (status === "Connected" ? "online" : "")}
+        title={status}
+        role="status"
+      >
         {status}
       </small>
       {user.role !== "Auditor" && (
-        <Link aria-label="Notifications" to="/notifications">
-          <Bell /> {notifications.data?.unread || 0}
+        <Link
+          aria-label={"Notifications " + (notifications.data?.unread || 0)}
+          to="/notifications"
+        >
+          <Bell />{" "}
+          {notifications.data?.unread > 0 && <b>{notifications.data.unread}</b>}
         </Link>
       )}
     </>
@@ -367,12 +376,28 @@ export function Intake({ tickets = false }: { tickets?: boolean }) {
 }
 
 export function Support() {
+  const env = useData("/environment");
   const { run, feedback } = useAction(),
     [ticket, set] = useState<RecordData>(),
     [track, mode] = useState(false);
+  if (env.data?.demo)
+    return (
+      <main className="login">
+        <div className="panel stack">
+          <Brand />
+          <h1>HEIMDALL Support</h1>
+          <p>
+            Public reports are disabled in the isolated Demo Lab. Use the
+            operational helpdesk for real security concerns.
+          </p>
+          <Link to="/">Return home</Link>
+        </div>
+      </main>
+    );
   return (
     <main className="login">
       <div className="panel stack">
+        <Brand />
         <h1>HEIMDALL Support</h1>
         <p>
           Report a security concern. Omit passwords, secret keys and sensitive
@@ -460,7 +485,8 @@ export function Brief({ id }: { id: string }) {
       {feedback}
       {d && (
         <div className="callout">
-          <b>{d.method}</b>
+          <h2>AI Analyst</h2>
+          <p>{d.method}</p>
           <h3>Observed</h3>
           {d.observed.map((v: string) => (
             <p key={v}>{v}</p>

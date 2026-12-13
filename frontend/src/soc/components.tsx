@@ -2,6 +2,41 @@ import { useSoc } from "./client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { X, Inbox, Copy, Check } from "lucide-react";
+export function LoadingSkeleton() {
+  return (
+    <div className="skeleton" role="status">
+      Loading records…
+    </div>
+  );
+}
+export function ErrorState({
+  error,
+  retry,
+}: {
+  error: Error;
+  retry: () => void;
+}) {
+  return (
+    <p role="alert">
+      {error.message} <button onClick={retry}>Retry</button>
+    </p>
+  );
+}
+export function DataTable({ children }: { children: ReactNode }) {
+  return (
+    <div className="scroll">
+      <table>{children}</table>
+    </div>
+  );
+}
+export function FilterToolbar({ children }: { children: ReactNode }) {
+  return <div className="row filters">{children}</div>;
+}
+export function InvestigationDrawer(
+  props: React.ComponentProps<typeof Dialog>,
+) {
+  return <Dialog {...props} drawer />;
+}
 export function Load({
   query,
   children,
@@ -10,19 +45,8 @@ export function Load({
   children: (d: any) => ReactNode;
 }) {
   if (query.error)
-    return (
-      <p role="alert">
-        {query.error.message}{" "}
-        <button onClick={() => query.refetch()}>Retry</button>
-      </p>
-    );
-  return query.data != null ? (
-    <>{children(query.data)}</>
-  ) : (
-    <div className="skeleton" role="status">
-      Loading records…
-    </div>
-  );
+    return <ErrorState error={query.error} retry={() => query.refetch()} />;
+  return query.data != null ? <>{children(query.data)}</> : <LoadingSkeleton />;
 }
 export function Time({ value }: { value: string }) {
   const { zone } = useSoc();
@@ -42,14 +66,18 @@ export function Time({ value }: { value: string }) {
     <>—</>
   );
 }
-export function Badge({ value }: { value: string }) {
+export function SeverityBadge({ value }: { value: string }) {
   return (
     <span className="badge" data-level={value}>
       {value || "—"}
     </span>
   );
 }
-export function Empty({ text = "No matching records" }: { text?: string }) {
+export function EmptyState({
+  text = "No matching records",
+}: {
+  text?: string;
+}) {
   return (
     <div className="empty">
       <Inbox />
@@ -150,3 +178,5 @@ export function Pivot({ field, value }: { field: string; value: string }) {
     <>—</>
   );
 }
+
+export { EmptyState as Empty, SeverityBadge as Badge, Panel as ChartPanel };

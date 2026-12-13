@@ -20,7 +20,10 @@ def demo_app():
     def web(path):
         if path.startswith("api/"):
             abort(404)
-        return send_from_directory(DIST, path if "." in path else "index.html")
+        filename = path if "." in path else "index.html"
+        # Some Windows MIME registries have an empty entry for WebP.
+        mimetype = "image/webp" if filename.endswith(".webp") else None
+        return send_from_directory(DIST, filename, mimetype=mimetype)
 
     @app.after_request
     def spa(response):

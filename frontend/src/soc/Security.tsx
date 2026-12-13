@@ -1,7 +1,14 @@
-import { Link, useSearchParams, useParams } from "react-router-dom";
+import {
+  useNavigate,
+  Link,
+  useSearchParams,
+  useParams,
+} from "react-router-dom";
 import { useState } from "react";
 import {
   Badge,
+  DataTable,
+  InvestigationDrawer,
   Empty,
   Load,
   Panel,
@@ -29,50 +36,138 @@ export function Endpoints() {
         <Load query={query}>
           {(rows) => {
             const endpoints = rows.filter(
-              (r: RecordData) =>
-                r.kind === "endpoint" && (!id || String(r.id) === id),
+              (r: RecordData) => r.kind === "endpoint",
             );
             return endpoints.length ? (
-              endpoints.map((e: RecordData) => (
-                <div className="stack pad" key={e.id}>
-                  <div className="line">
-                    <Link to={"/endpoints/" + e.id}>{e.name}</Link>
-                    <Badge value={e.status} />
-                    <Time value={e.last_seen} />
-                  </div>
-                  <div className="row">
-                    {Object.entries(e.details)
-                      .filter(([, v]) => v)
-                      .map(([k, v]) => (
-                        <code key={k}>
-                          {k} · {String(v)}
-                        </code>
-                      ))}
-                  </div>
-                  <div className="row">
-                    <Link to={"/events?source_id=" + e.id}>Telemetry</Link>
-                    <Link to={"/alerts?source_id=" + e.id}>Detections</Link>
-                    <Link
-                      to={
-                        "/vulnerabilities?host=" +
-                        encodeURIComponent(e.details.host || e.name)
-                      }
-                    >
-                      Exposures
-                    </Link>
-                  </div>
-                </div>
-              ))
+              <DataTable>
+                <thead>
+                  <tr>
+                    {[
+                      "Endpoint",
+                      "Status",
+                      "Last heartbeat",
+                      "Observations",
+                      "Investigate",
+                    ].map((label) => (
+                      <th key={label}>{label}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {endpoints.map((e: RecordData) => (
+                    <tr key={e.id}>
+                      <td>
+                        <Link to={"/endpoints/" + e.id}>{e.name}</Link>
+                      </td>
+                      <td>
+                        <Badge value={e.status} />
+                      </td>
+                      <td>
+                        <Time value={e.last_seen} />
+                      </td>
+                      <td>{e.accepted}</td>
+                      <td>
+                        <div className="row">
+                          <Link to={"/events?source_id=" + e.id}>
+                            Telemetry
+                          </Link>
+                          <Link to={"/alerts?source_id=" + e.id}>
+                            Detections
+                          </Link>
+                          <Link to={"/incidents?source_id=" + e.id}>
+                            Incidents
+                          </Link>
+                          <Link
+                            to={
+                              "/vulnerabilities?host=" +
+                              encodeURIComponent(e.details.host || e.name)
+                            }
+                          >
+                            Exposures
+                          </Link>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </DataTable>
             ) : (
               <Empty text="No registered endpoints in this view" />
             );
           }}
         </Load>
       </Panel>
+      {id && <EndpointDetails id={id} />}
     </div>
   );
 }
-
+function EndpointDetails({ id }: { id: string }) {
+  const navigate = useNavigate(),
+    sources = useData("/sources"),
+    events = useData("/events?size=5&source_id=" + id),
+    cases = useData("/incidents?size=5&source_id=" + id);
+  return (
+    <InvestigationDrawer
+      title="Endpoint details"
+      close={() => navigate("/endpoints")}
+    >
+      <Load query={sources}>
+        {(data) => {
+          const e = data.find(
+            (v: RecordData) => String(v.id) === id && v.kind === "endpoint",
+          );
+          return e ? (
+            <>
+              <h2>
+                {e.name} <Badge value={e.status} />
+              </h2>
+              <Time value={e.last_seen} />
+              {Object.entries(e.details).map(([k, v]) => (
+                <code key={k}>
+                  {k} · {String(v)}
+                </code>
+              ))}
+            </>
+          ) : (
+            <Empty />
+          );
+        }}
+      </Load>
+      <Panel title="Telemetry history" to={"/events?source_id=" + id}>
+        <Load query={events}>
+          {(d) =>
+            d.total ? (
+              d.items.map((e: RecordData) => (
+                <Link className="line" key={e.id} to={"/events/" + e.id}>
+                  {e.action}
+                  <Time value={e.observed} />
+                </Link>
+              ))
+            ) : (
+              <Empty />
+            )
+          }
+        </Load>
+      </Panel>
+      <Panel title="Associated incidents" to={"/incidents?source_id=" + id}>
+        <Load query={cases}>
+          {(d) =>
+            d.total ? (
+              d.items.map((e: RecordData) => (
+                <Link className="line" key={e.id} to={"/incidents/" + e.id}>
+                  {e.title}
+                  <Badge value={e.status} />
+                </Link>
+              ))
+            ) : (
+              <Empty />
+            )
+          }
+        </Load>
+      </Panel>
+    </InvestigationDrawer>
+  );
+}
 export function Intel() {
   const [params, set] = useSearchParams(),
     query = useData("/intelligence?" + params),
@@ -80,7 +175,7 @@ export function Intel() {
     { feedback, run } = useAction();
   return (
     <div className="stack">
-      <h1>Intelligence Hub</h1>
+      <h1>Threat Intelligence</h1>
       <p>
         Local observations only. An absent match means reputation is unknown.
       </p>
@@ -93,6 +188,7 @@ export function Intel() {
       >
         <input
           className="grow"
+          aria-label="Find an indicator"
           placeholder="Find an indicator"
           name="q"
           defaultValue={params.get("q") || ""}
@@ -183,7 +279,8 @@ function Pages({ data }: { data: RecordData }) {
 }
 
 export function Matrix() {
-  const data = useData("/attack-matrix"),
+  const [detail, show] = useState<RecordData>(),
+    data = useData("/attack-matrix"),
     [params, set] = useSearchParams(),
     q = params.get("q") || "",
     [mode, choose] = useState("Mapped");
@@ -196,6 +293,7 @@ export function Matrix() {
       </p>
       <div className="row">
         <input
+          aria-label="Search technique or tactic"
           placeholder="Search technique or tactic"
           value={q}
           onChange={(e) => set({ q: e.target.value }, { replace: true })}
@@ -234,32 +332,23 @@ export function Matrix() {
                     {shown
                       .filter((r: RecordData) => r.tactics.includes(t))
                       .map((r: RecordData) => (
-                        <details key={r.id}>
-                          <summary>
-                            {r.id} · {r.name}{" "}
-                            <Badge
-                              value={
-                                r.observed
-                                  ? r.observed + " observed"
-                                  : r.rule
-                                    ? "Rule enabled"
-                                    : "Uncovered"
-                              }
-                            />
-                          </summary>
-                          <div className="stack pad">
-                            {r.rule && <Link to="/rules">{r.rule.title}</Link>}
-                            <Link to={"/alerts?technique=" + r.id}>
-                              Related alerts
-                            </Link>
-                            <Link to={"/events?technique=" + r.id}>
-                              Supporting events
-                            </Link>
-                            <a href={r.url} rel="noreferrer" target="_blank">
-                              MITRE reference ↗
-                            </a>
-                          </div>
-                        </details>
+                        <button
+                          className="technique"
+                          key={r.id}
+                          onClick={() => show(r)}
+                        >
+                          <code>{r.id}</code>
+                          {r.name}
+                          <Badge
+                            value={
+                              r.observed
+                                ? r.observed + " observed"
+                                : r.rule
+                                  ? "Rule enabled"
+                                  : "Uncovered"
+                            }
+                          />
+                        </button>
                       ))}
                   </Panel>
                 ))}
@@ -269,10 +358,33 @@ export function Matrix() {
           );
         }}
       </Load>
+      {detail && (
+        <InvestigationDrawer
+          close={() => show(undefined)}
+          title={detail.id + " · " + detail.name}
+        >
+          <p>{detail.tactics.join(" · ")}</p>
+          <h3>Detection coverage</h3>
+          {detail.rule ? (
+            <Link to="/rules">
+              {detail.rule.title} · v{detail.rule.version}
+            </Link>
+          ) : (
+            <p>No enabled mapping</p>
+          )}
+          <Link to={"/alerts?technique=" + detail.id}>
+            Related alerts ({detail.observed})
+          </Link>
+          <Link to={"/events?technique=" + detail.id}>Supporting events</Link>
+          <Link to={"/incidents?technique=" + detail.id}>Linked incidents</Link>
+          <a href={detail.url} rel="noreferrer" target="_blank">
+            MITRE reference ↗
+          </a>
+        </InvestigationDrawer>
+      )}
     </div>
   );
 }
-
 export function Vulnerabilities() {
   const [params] = useSearchParams(),
     q = useData("/vulnerabilities?" + params),

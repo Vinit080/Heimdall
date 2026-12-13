@@ -15,7 +15,9 @@ import {
 import {
   Time,
   Badge,
-  Dialog,
+  InvestigationDrawer,
+  DataTable,
+  FilterToolbar,
   Empty,
   Load,
   Options,
@@ -165,8 +167,7 @@ function Detail({
     { read, manager, investigate } = useSoc();
   const [raw, toggle] = useState(false);
   return (
-    <Dialog
-      drawer
+    <InvestigationDrawer
       close={close}
       title={(kind === "events" ? "Event EV-" : "Alert AL-") + id}
     >
@@ -355,7 +356,7 @@ function Detail({
           </>
         )}
       </Load>
-    </Dialog>
+    </InvestigationDrawer>
   );
 }
 export default function Queue({ kind }: { kind: string }) {
@@ -435,7 +436,7 @@ export default function Queue({ kind }: { kind: string }) {
       {message && <p role="status">{message}</p>}
       {type !== "audit" && (
         <>
-          <div className="row">
+          <FilterToolbar>
             <form
               className="row grow"
               key={search}
@@ -460,11 +461,16 @@ export default function Queue({ kind }: { kind: string }) {
                           "closed",
                         ].includes(k),
                     )
-                    .concat(type === "incidents" ? [] : ["technique"])}
+                    .concat(
+                      type === "incidents"
+                        ? ["source_id", "technique"]
+                        : ["technique"],
+                    )}
                 />
               </select>
               <input
                 className="grow"
+                aria-label="Search or add filter"
                 placeholder="Search or add filter…"
                 name="term"
                 defaultValue={params.get("q") || ""}
@@ -501,7 +507,7 @@ export default function Queue({ kind }: { kind: string }) {
                 </option>
               ))}
             </select>
-          </div>
+          </FilterToolbar>
           <div className="row">
             {Array.from(params)
               .filter(([k]) => !["page", "order", "sort"].includes(k))
@@ -612,82 +618,84 @@ export default function Queue({ kind }: { kind: string }) {
       <Load query={query}>
         {(d) => (
           <section className="panel">
-            <div className="scroll">
-              <table>
-                <thead>
-                  <tr>
-                    {type === "alerts" && !read && <th>Select</th>}
-                    {shown.map((k) => (
-                      <th key={k}>
-                        {type === "audit" ||
-                        ["count", "closed", "first", "last"].includes(k) ? (
-                          k
+            <DataTable>
+              <thead>
+                <tr>
+                  {type === "alerts" && !read && <th>Select</th>}
+                  {shown.map((k) => (
+                    <th key={k}>
+                      {type === "audit" ||
+                      ["count", "closed", "first", "last"].includes(k) ? (
+                        k
+                      ) : (
+                        <button className="plain" onClick={() => sort(k)}>
+                          {k.replace("_", " ")} <ArrowUpDown />
+                        </button>
+                      )}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {d.items.map((r: RecordData) => (
+                  <tr key={r.id}>
+                    {type === "alerts" && !read && (
+                      <td>
+                        <input
+                          type="checkbox"
+                          aria-label={"Select " + r.id}
+                          disabled={!!r.incident_id}
+                          checked={ids.includes(r.id)}
+                          onChange={() =>
+                            pick(
+                              ids.includes(r.id)
+                                ? ids.filter((i) => i !== r.id)
+                                : [...ids, r.id],
+                            )
+                          }
+                        />
+                      </td>
+                    )}
+                    {shown.map((k, i) => (
+                      <td key={k}>
+                        {i === 0 && type !== "audit" ? (
+                          <Link to={base + "/" + r.id + search}>
+                            {k === "id"
+                              ? (type === "incidents"
+                                  ? "INC"
+                                  : type.slice(0, 2).toUpperCase()) +
+                                "-" +
+                                r.id
+                              : r[k] || "Inspect"}
+                          </Link>
+                        ) : ["severity", "status"].includes(k) ? (
+                          <Badge value={r[k]} />
+                        ) : [
+                            "observed",
+                            "created",
+                            "closed",
+                            "timestamp",
+                            "first",
+                            "last",
+                          ].includes(k) ? (
+                          <Time value={r[k]} />
+                        ) : [
+                            "host",
+                            "src",
+                            "user",
+                            "dst",
+                            "indicator",
+                          ].includes(k) ? (
+                          <Pivot field={k} value={r[k]} />
                         ) : (
-                          <button className="plain" onClick={() => sort(k)}>
-                            {k.replace("_", " ")} <ArrowUpDown />
-                          </button>
+                          r[k] || "—"
                         )}
-                      </th>
+                      </td>
                     ))}
                   </tr>
-                </thead>
-                <tbody>
-                  {d.items.map((r: RecordData) => (
-                    <tr key={r.id}>
-                      {type === "alerts" && !read && (
-                        <td>
-                          <input
-                            type="checkbox"
-                            aria-label={"Select " + r.id}
-                            disabled={!!r.incident_id}
-                            checked={ids.includes(r.id)}
-                            onChange={() =>
-                              pick(
-                                ids.includes(r.id)
-                                  ? ids.filter((i) => i !== r.id)
-                                  : [...ids, r.id],
-                              )
-                            }
-                          />
-                        </td>
-                      )}
-                      {shown.map((k, i) => (
-                        <td key={k}>
-                          {i === 0 && type !== "audit" ? (
-                            <Link to={base + "/" + r.id + search}>
-                              {k === "id"
-                                ? type.slice(0, 2).toUpperCase() + "-" + r.id
-                                : r[k] || "Inspect"}
-                            </Link>
-                          ) : ["severity", "status"].includes(k) ? (
-                            <Badge value={r[k]} />
-                          ) : [
-                              "observed",
-                              "created",
-                              "closed",
-                              "timestamp",
-                              "first",
-                              "last",
-                            ].includes(k) ? (
-                            <Time value={r[k]} />
-                          ) : [
-                              "host",
-                              "src",
-                              "user",
-                              "dst",
-                              "indicator",
-                            ].includes(k) ? (
-                            <Pivot field={k} value={r[k]} />
-                          ) : (
-                            r[k] || "—"
-                          )}
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                ))}
+              </tbody>
+            </DataTable>
             {!d.items.length && <Empty />}
             <div className="row pad">
               <small className="grow">

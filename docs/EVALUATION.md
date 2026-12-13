@@ -2,7 +2,15 @@
 
 The baseline and final suites differ because baseline tests relied on anonymous registration, containment, public threat hunts and arbitrary case lookup. Retired behavior is now covered by denial, isolation and authorization tests. An increased test count alone is not evidence of security.
 
-## Final checks
+## Reference UI verification
+
+After the visual implementation, the backend passed 56 tests in 28.07 seconds. One earlier repeat crossed an OTP time window between setup and login. The regression test now fixes only the test OTP clock, advances it and checks both expiry and successful verification. Production authentication was unchanged.
+
+The expanded Playwright suites passed five operational tests in 35.6 seconds and one demo workflow in 34.0 seconds, including the selected automated accessibility checks. TypeScript and Vite produced a 358.92 kB entry bundle (112.02 kB gzip) plus separate lab and incident chunks. The stylesheet measured 34.92 kB (9.36 kB gzip). Lint passed with three existing Fast Refresh warnings. The dependency audit reported no known vulnerabilities. The compiled Flask demo also passed a separate Chrome route and WebP decoding smoke test with temporary storage.
+
+See [visual acceptance](design/VISUAL_ACCEPTANCE.md) for the screenshots, comparisons and reproduction commands. The benchmark below predates the additional overview activity lookup. Ingestion and rule processing did not change during the visual work. Read timings have not been remeasured.
+
+## Earlier restructuring checkpoint checks
 
 |Check|Observed result|
 |---|---|
@@ -68,4 +76,4 @@ $env:TEST_DEMO = '1'
 pnpm exec playwright test
 ```
 
-CI uses its installed Python and Playwright Chromium. Set SCREENSHOTS=1 during the demo run only to regenerate the documentation images. See .github/workflows/ci.yml for automated checks.
+CI uses its installed Python and Playwright Chromium. Follow the visual acceptance guide to regenerate the documentation images and public demo previews. See .github/workflows/ci.yml for automated checks.

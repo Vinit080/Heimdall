@@ -6,6 +6,8 @@ Detect. Investigate. Respond.
 
 HEIMDALL is an academic SOC project for following a security observation from collection through investigation, an approved dry run and a documented resolution. The engineering problem is continuity of evidence. Disconnected log searches, dashboards and case notes make it difficult to show what led to an alert, what an analyst decided and why a case was closed. Here the event, rule snapshot, alert, case timeline and report share identifiers.
 
+[Visual acceptance and responsive captures](docs/design/VISUAL_ACCEPTANCE.md) · [Reference comparison](docs/design/comparison/home.png)
+
 ![Operations overview after the six synthetic replays](docs/assets/overview.png)
 
 ## Run the offline demonstration
@@ -16,7 +18,7 @@ On this checkout the dependencies and frontend have already been built. From the
 .\backend\.venv\Scripts\python.exe .\backend\demo.py
 ```
 
-Choose your own local administrator name and password on first run. Open [Demo Lab](http://127.0.0.1:8080/demo-lab). Leave the terminal open. No internet connection is required for the exercises after setup. Use Ctrl+C to stop. Demo storage is `backend/instance/demo.db`. Never use operational data in this workspace.
+Choose your own local administrator name and password on first run. Open the [homepage](http://127.0.0.1:8080/) to explore Platform, Architecture, Research, Team and Documentation. Select Explore Live Demo or open [Demo Lab](http://127.0.0.1:8080/demo-lab). Leave the terminal open. No internet connection is required for the exercises after setup. Use Ctrl+C to stop. Demo storage is `backend/instance/demo.db`. Never use operational data in this workspace.
 
 For a fresh clone, install Python 3.12, Node 24 and pnpm 11.2.2 and build once.
 

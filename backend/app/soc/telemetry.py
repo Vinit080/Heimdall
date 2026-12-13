@@ -15,6 +15,7 @@ from .models import (
     Change,
     Reject,
     Incident,
+    Activity,
     Revision,
     links,
     row,
@@ -262,6 +263,13 @@ def filtered(model):
             q = q.filter(Alert.assignee.is_(None))
         elif k == "urgent" and model is Alert:
             q = q.filter(Alert.severity.in_(SEVERITIES[:2]))
+        elif model is Incident and k in ("technique", "source_id"):
+            match = (
+                Alert.source_id == number(k, 1, 2147483647)
+                if k == "source_id"
+                else Alert.rule["technique"].as_string() == v
+            )
+            q = q.filter(Incident.id.in_(select(Alert.incident_id).where(match)))
         elif k == "technique" and model in (Alert, Event):
             ids = select(Alert.id).where(Alert.rule["technique"].as_string() == v)
             q = q.filter(
@@ -374,7 +382,16 @@ def overview():
         Exposure.status.in_(["Confirmed", "Potential"])
     ).count()
     total = events.count()
+    latest = (
+        select(func.max(Activity.created))
+        .where(Activity.incident_id == Incident.id)
+        .correlate(Incident)
+        .scalar_subquery()
+    )
+    updated = func.coalesce(latest, Incident.created)
+    recent = incidents.add_columns(updated).order_by(updated.desc(), Incident.id.desc()).limit(5)
     return dict(
+        rule_titles={key: rule["title"] for key, rule in rules().items()},
         events=total,
         open_exposures=exposures,
         eps=round(total / (hours * 3600), 4),
@@ -412,5 +429,5 @@ def overview():
                 Alert.last.desc(),
             ).limit(7)
         ],
-        recent=[row(i) for i in incidents.order_by(Incident.id.desc()).limit(5)],
+        recent=[dict(row(i), updated=stamp(t)) for i, t in recent],
     )

@@ -14,6 +14,12 @@ Branch `codex/heimdall-2` · baseline `a01db97` · 13 December 2026. The operati
 |7 Local regression|VERIFIED|56 Python tests, 3 browser tests across two modes, lint, frozen build, static and dependency checks, OpenAPI validation and schema revision 0004 on the copied database|
 |7 Hosted readiness|BLOCKED|Docker CLI, PostgreSQL server and Redis unavailable on this host. No hosted validation, public traffic or remote release. CI definition added and not run on GitHub.|
 
+## Reference UI follow-up
+
+- VERIFIED · Public navigation and the eight platform selections, four published team contacts, 13 architecture dialogs, desktop and mobile dimensions, overview filters, technique and endpoint pivots, Chrome demo workflow, and automated accessibility checks on selected pages. See [visual acceptance](design/VISUAL_ACCEPTANCE.md) for captures, comparisons and limitations.
+- IMPLEMENTED · Restored public pages, shared matte design system, approval-based response and investigation views, app screenshot previews, settings and isolated support access. Added a Windows MIME type fix for WebP in the bundled demo. The earlier phase counts above describe the original restructuring checkpoint.
+- NOT STARTED · Manual assistive technology audit and cross-browser physical device validation. Individual social URLs and approved photos were unavailable. The public team profiles use monograms and project email links.
+
 ## Remaining work by area
 
 - IMPLEMENTED · Compose runtime, Redis-backed limits, Celery scheduler and retry configuration, private proxy headers, optional local model ordering, Cowrie forwarder, rule revision preview and exports. These require separate integration or soak testing. The health view shows queue depth, not end-to-end processing time.

@@ -1,3 +1,7 @@
+import Brand from "./Brand";
+import Public from "./public/Public";
+import Investigations from "./soc/Investigations";
+import "./soc/console.css";
 import { lazy, Suspense, useState, useEffect } from "react";
 import {
   BrowserRouter,
@@ -12,8 +16,8 @@ import {
 import { QueryClientProvider } from "@tanstack/react-query";
 import {
   LayoutDashboard,
-  Siren,
-  Layers3,
+  Bell,
+  Hexagon,
   Logs,
   ScanSearch,
   ShieldCheck,
@@ -23,7 +27,7 @@ import {
   Settings,
   Database,
   SquareTerminal,
-  UserCircle,
+  SearchCheck,
   LogOut,
   ChevronRight,
   Menu,
@@ -53,7 +57,7 @@ import { Radar, Network, Bug, Monitor, Mail, Radio } from "lucide-react";
 import {
   Health,
   Support,
-  Live,
+  NotificationCenter,
   Intake,
   Reports,
   Playbooks,
@@ -65,43 +69,42 @@ import { SettingsPage, Rules, Sources } from "./soc/Admin";
 import { FlaskConical } from "lucide-react";
 const Lab = lazy(() => import("./soc/Lab"));
 const Case = lazy(() => import("./soc/Case"));
-const groups = [
+type NavItem = [string, string, typeof Search];
+const groups: [string, ...NavItem[]][] = [
   [
     "Operations",
     ["overview", "Overview", LayoutDashboard],
-    ["alerts", "Alert Center", Siren],
-    ["incidents", "Incidents", Layers3],
+    ["alerts", "Alerts", Bell],
+    ["incidents", "Incidents", Hexagon],
+    ["investigations", "Investigations", SearchCheck],
     ["events", "Event Explorer", Logs],
     ["hunting", "Threat Hunting", ScanSearch],
-    ["demo-lab", "Demo Lab", FlaskConical],
   ],
   [
-    "Threat Intelligence",
-    ["intelligence", "Intelligence Hub", Radar],
+    "Intelligence",
+    ["endpoints", "Endpoints", Monitor],
+    ["intelligence", "Threat Intelligence", Radar],
     ["attack-matrix", "MITRE ATT&CK", Network],
     ["vulnerabilities", "Vulnerabilities", Bug],
-  ],
-  [
-    "Infrastructure",
-    ["endpoints", "Endpoints", Monitor],
     ["deception", "Deception", Radio],
     ["phishing", "Phishing Analysis", Mail],
-    ["sources", "Data Sources", Database],
   ],
   [
     "Response",
     ["playbooks", "Playbooks", Workflow],
-    ["tickets", "Support Intake", Inbox],
     ["reports", "Reports", FileText],
+    ["demo-lab", "Demo Lab", FlaskConical],
   ],
   [
     "Administration",
+    ["tickets", "Support Intake", Inbox],
+    ["sources", "Data Sources", Database],
     ["rules", "Detection Rules", ShieldCheck],
     ["audit", "Audit Logs", SquareTerminal],
     ["health", "System Health", Activity],
     ["settings", "Settings", Settings],
   ],
-] as [string, ...[string, string, typeof Search][]][];
+];
 const redirects: Record<string, string> = {
   dashboard: "overview",
   cases: "incidents",
@@ -117,14 +120,6 @@ const redirects: Record<string, string> = {
   "settings/integrations": "sources",
   profile: "settings",
 };
-function Brand() {
-  return (
-    <div className="brand">
-      <img width="28" height="32" src="/favicon.svg" alt="" />
-      <b>HEIMDALL</b>
-    </div>
-  );
-}
 function Login({ demo }: { demo: boolean }) {
   const [grant, setGrant] = useState(false),
     [challenge, setChallenge] = useState(""),
@@ -244,13 +239,171 @@ function Login({ demo }: { demo: boolean }) {
     </main>
   );
 }
-function Shell({ user, demo }: { user: RecordData; demo: boolean }) {
-  const { pathname } = useLocation(),
-    nav = useNavigate();
-  const [collapsed, collapse] = useState(false),
-    [mobile, open] = useState(false),
-    [palette, show] = useState(false),
+
+function SOCSidebar({ menu, close }: { menu: NavItem[]; close: () => void }) {
+  const navItem = ([path, label, Icon]: NavItem) => (
+    <NavLink
+      key={path}
+      aria-label={label}
+      title={label}
+      to={"/" + path}
+      onClick={close}
+    >
+      <Icon />
+      <span>{label}</span>
+    </NavLink>
+  );
+  const atBottom = groups.at(-1)!.slice(1) as NavItem[];
+  return (
+    <aside>
+      <Brand consoleMode />
+      <button className="mobile" aria-label="Close navigation" onClick={close}>
+        <X />
+      </button>
+      <nav aria-label="Console">
+        <div>
+          {menu.filter((item) => !atBottom.includes(item)).map(navItem)}
+        </div>
+        <div>{menu.filter((item) => atBottom.includes(item)).map(navItem)}</div>
+      </nav>
+    </aside>
+  );
+}
+function SOCTopbar({
+  title,
+  toggle,
+  expand,
+  search,
+  zone,
+  setZone,
+  demo,
+  user,
+}: {
+  title: string;
+  toggle: () => void;
+  expand: () => void;
+  search: () => void;
+  zone: string;
+  setZone: (v: string) => void;
+  demo: boolean;
+  user: RecordData;
+}) {
+  const [profile, set] = useState(false);
+  return (
+    <header>
+      <button className="mobile plain" aria-label="Navigation" onClick={expand}>
+        <Menu />
+      </button>
+      <button className="desktop plain" title="Toggle sidebar" onClick={toggle}>
+        <PanelLeft />
+      </button>
+      {title !== "Overview" && (
+        <span className="crumb">
+          Workspace <ChevronRight />
+          {title}
+        </span>
+      )}
+      <button
+        className="search"
+        title="Search workspace"
+        aria-keyshortcuts="Control+k Meta+k"
+        onClick={search}
+      >
+        <Search />
+        <span>Search events, IPs, hashes, incidents...</span>
+        <kbd>{navigator.platform.includes("Mac") ? "⌘" : "Ctrl"} K</kbd>
+      </button>
+      <small className="env">{demo ? "Demo lab" : "Operational"}</small>
+      <NotificationCenter />
+      <button
+        className="avatar"
+        title={user.username}
+        aria-label={"Profile " + user.username.slice(0, 2).toUpperCase()}
+        onClick={() => set(true)}
+      >
+        {user.username.slice(0, 2).toUpperCase()}
+      </button>
+      {profile && (
+        <Dialog title={user.username} close={() => set(false)}>
+          <p>{user.role}</p>
+          <label>
+            Timezone
+            <select
+              value={zone}
+              onChange={(e) => {
+                setZone(e.target.value);
+                localStorage.setItem("zone", e.target.value);
+              }}
+            >
+              <Options items={["UTC", "Local"]} />
+            </select>
+          </label>
+          <Link to="/settings" onClick={() => set(false)}>
+            Settings
+          </Link>
+          <button onClick={() => api("/auth/logout", "POST").finally(signout)}>
+            <LogOut /> Sign out
+          </button>
+        </Dialog>
+      )}
+    </header>
+  );
+}
+function CommandPalette({
+  menu,
+  auditor,
+  close,
+}: {
+  menu: NavItem[];
+  auditor: boolean;
+  close: () => void;
+}) {
+  const nav = useNavigate(),
     [q, setQ] = useState("");
+  return (
+    <Dialog title="Search workspace" close={() => close()}>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          close();
+          nav(
+            (auditor || /^inc-\d+$/i.test(q)
+              ? "/incidents"
+              : /^al-\d+$/i.test(q)
+                ? "/alerts"
+                : "/events") +
+              (/^(inc|al|ev)-\d+$/i.test(q)
+                ? "?id=" + q.split("-")[1]
+                : "?q=" + encodeURIComponent(q)),
+          );
+        }}
+      >
+        <input
+          autoFocus
+          aria-label="Search records or pages"
+          placeholder="Search entities or jump to a page"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+        />
+      </form>
+      {q && <small>Press Enter to search records</small>}
+      {menu
+        .filter(([, label]) => label.toLowerCase().includes(q.toLowerCase()))
+        .map(([path, label, Icon]) => (
+          <Link key={path} to={"/" + path} onClick={() => close()}>
+            <Icon /> {label}
+          </Link>
+        ))}
+    </Dialog>
+  );
+}
+function Shell({ user, demo }: { user: RecordData; demo: boolean }) {
+  const { pathname } = useLocation();
+  const [collapsed, collapse] = useState(
+      localStorage.getItem("fold") === "true",
+    ),
+    [mobile, open] = useState(false),
+    [palette, show] = useState(false);
   const [zone, setZone] = useState(localStorage.getItem("zone") || "UTC");
   const admin = user.role === "Admin",
     manager = admin || user.role === "SOC Manager",
@@ -270,6 +423,9 @@ function Shell({ user, demo }: { user: RecordData; demo: boolean }) {
   const page = pathname.split("/")[1],
     title = menu.find(([p]) => page === p)?.[1] || "Workspace";
   useEffect(() => {
+    localStorage.setItem("fold", String(collapsed));
+  }, [collapsed]);
+  useEffect(() => {
     const handle = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
@@ -277,13 +433,18 @@ function Shell({ user, demo }: { user: RecordData; demo: boolean }) {
       }
       if (e.key === "Escape") open(false);
     };
+    const desktop = window.matchMedia("(min-width:961px)");
+    const reset = () => open(false);
+    desktop.addEventListener("change", reset);
     window.addEventListener("keydown", handle);
-    return () => window.removeEventListener("keydown", handle);
+    return () => {
+      window.removeEventListener("keydown", handle);
+      desktop.removeEventListener("change", reset);
+    };
   }, []);
   useEffect(() => {
     open(false);
     show(false);
-    setQ("");
   }, [pathname]);
   const home = user.role === "Auditor" ? "/incidents" : "/overview";
   return (
@@ -295,95 +456,25 @@ function Shell({ user, demo }: { user: RecordData; demo: boolean }) {
           "shell " + (collapsed ? "fold " : "") + (mobile ? "open" : "")
         }
       >
-        <aside>
-          <Brand />
+        {mobile && (
           <button
-            className="mobile"
-            aria-label="Close navigation"
+            aria-label="Dismiss navigation"
+            className="scrim"
             onClick={() => open(false)}
-          >
-            <X />
-          </button>
-          <nav>
-            {groups.map(
-              ([heading, ...items]) =>
-                items.some(([p]) => allow(p)) && (
-                  <div key={heading}>
-                    <small>{heading}</small>
-                    {items.map(
-                      ([path, label, Icon]) =>
-                        allow(path) && (
-                          <NavLink key={path} title={label} to={"/" + path}>
-                            <Icon />
-                            <span>{label}</span>
-                          </NavLink>
-                        ),
-                    )}
-                  </div>
-                ),
-            )}
-          </nav>
-          <div className="profile">
-            <Link title={user.username} to="/settings">
-              <UserCircle />
-              <span>
-                {user.username}
-                <small>{user.role}</small>
-              </span>
-            </Link>
-            <button
-              title="Sign out"
-              onClick={() => api("/auth/logout", "POST").finally(signout)}
-            >
-              <LogOut />
-            </button>
-          </div>
-        </aside>
-        <div className="work">
-          <header>
-            <button
-              className="mobile"
-              title="Navigation"
-              onClick={() => open(true)}
-            >
-              <Menu />
-            </button>
-            <button
-              className="desktop plain"
-              title="Toggle sidebar"
-              onClick={() => collapse(!collapsed)}
-            >
-              <PanelLeft />
-            </button>
-            <span className="crumb">
-              Workspace <ChevronRight /> {title}
-            </span>
-            <button
-              className="search"
-              aria-label="Search"
-              onClick={() => show(true)}
-            >
-              <Search />
-              <span>Search workspace</span>
-              <kbd>Ctrl K</kbd>
-            </button>
-            <Live />
-            <small className="env">
-              <Activity />
-              {demo ? "Demo lab" : "Operational"}
-            </small>
-            <select
-              title="Timezone"
-              aria-label="Timezone"
-              value={zone}
-              onChange={(e) => {
-                setZone(e.target.value);
-                localStorage.setItem("zone", e.target.value);
-              }}
-            >
-              <Options items={["UTC", "Local"]} />
-            </select>
-          </header>
+          />
+        )}
+        <SOCSidebar menu={menu} close={() => open(false)} />
+        <div className="work" inert={mobile}>
+          <SOCTopbar
+            title={title}
+            toggle={() => collapse(!collapsed)}
+            expand={() => open(true)}
+            search={() => show(true)}
+            zone={zone}
+            setZone={setZone}
+            demo={demo}
+            user={user}
+          />
           <main key={page} className="workspace">
             <Suspense fallback={<div className="skeleton">Loading…</div>}>
               {!allow(page) && page ? (
@@ -408,6 +499,7 @@ function Shell({ user, demo }: { user: RecordData; demo: boolean }) {
                   <Route path="reports" element={<Reports />} />
                   <Route path="notifications" element={<Intake />} />
                   {demo && <Route path="demo-lab" element={<Lab />} />}
+                  <Route path="investigations" element={<Investigations />} />
                   <Route path="overview" element={<Overview />} />
                   <Route path="rules" element={<Rules />} />
                   <Route path="sources" element={<Sources />} />
@@ -438,36 +530,11 @@ function Shell({ user, demo }: { user: RecordData; demo: boolean }) {
           </main>
         </div>
         {palette && (
-          <Dialog title="Search workspace" close={() => show(false)}>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                show(false);
-                nav(
-                  (user.role === "Auditor" ? "/incidents" : "/events") +
-                    "?q=" +
-                    encodeURIComponent(q),
-                );
-              }}
-            >
-              <input
-                autoFocus
-                placeholder="Search entities or jump to a page"
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-              />
-            </form>
-            {q && <small>Press Enter to search records</small>}
-            {menu
-              .filter(([, label]) =>
-                label.toLowerCase().includes(q.toLowerCase()),
-              )
-              .map(([path, label, Icon]) => (
-                <Link key={path} to={"/" + path} onClick={() => show(false)}>
-                  <Icon /> {label}
-                </Link>
-              ))}
-          </Dialog>
+          <CommandPalette
+            menu={menu}
+            auditor={user.role === "Auditor"}
+            close={() => show(false)}
+          />
         )}
       </div>
     </Context.Provider>
@@ -484,14 +551,27 @@ function Session({ demo }: { demo: boolean }) {
     );
   return <Load query={me}>{(user) => <Shell demo={demo} user={user} />}</Load>;
 }
-function Start() {
+function Private() {
   const env = useData("/environment");
+  return <Load query={env}>{(d) => <Session demo={d.demo} />}</Load>;
+}
+const publicPaths = [
+  "/",
+  "/team",
+  "/platform",
+  "/architecture",
+  "/research",
+  "/documentation",
+  "/live-demo",
+];
+function Start() {
+  const { pathname } = useLocation();
   if (
     window.location.hostname.startsWith("support.") ||
-    window.location.pathname === "/support"
+    pathname === "/support"
   )
     return <Support />;
-  return <Load query={env}>{(d) => <Session demo={d.demo} />}</Load>;
+  return publicPaths.includes(pathname) ? <Public /> : <Private />;
 }
 export default function App() {
   return (
