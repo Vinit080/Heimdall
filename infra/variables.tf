@@ -18,11 +18,4 @@ variable "key_name" {
 variable "admin_ip" {
   description = "Your local IP address to allow SSH access (e.g., 203.0.113.50/32)"
   type        = string
-  default     = "0.0.0.0/0" # WARNING: Change this in production
-}
-
-variable "openai_api_key" {
-  description = "OpenAI API Key for Phishing Analysis LLM"
-  type        = string
-  sensitive   = true
 }

@@ -121,23 +121,6 @@ def upload_virus_to_honeypot():
     
     found_indicators = list(set([ind for ind in suspicious_indicators if any(ind.lower() in s.lower() for s in strings)]))
     
-    # 3. Heuristic Scoring
-    threat_score = 0
-    
-    if is_packed:
-        threat_score += 40  # High entropy strongly implies obfuscation/packing
-        
-    threat_score += (len(found_indicators) * 15)  # Add weight for every suspicious string found
-    
-    is_malicious = threat_score >= 50
-    threat_level = "Low"
-    if threat_score >= 70:
-        threat_level = "Critical"
-    elif threat_score >= 40:
-        threat_level = "High"
-    elif threat_score >= 20:
-        threat_level = "Medium"
-
     result = {
         "message": "File statically analyzed by Heimdall Core Engine",
         "filename": file.filename,
@@ -145,11 +128,9 @@ def upload_virus_to_honeypot():
         "md5": md5_hash,
         "sha256": sha256_hash,
         "entropy": round(entropy, 2),
-        "is_packed": is_packed,
+        "high_entropy": is_packed,
         "indicators_found": found_indicators,
-        "threat_score": threat_score,
-        "is_malicious": is_malicious,
-        "threat_level": threat_level,
+        "limitations": "Static indicators only. No verdict or execution.",
         "analysis_id": str(uuid.uuid4())
     }
     

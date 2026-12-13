@@ -1,34 +1,44 @@
-import os
 import re
 import logging
 from flask import request, jsonify
-from flask_jwt_extended import jwt_required, get_jwt_identity
+from flask_jwt_extended import jwt_required
 from app.api import bp
-from app.models.audit import AuditLog
-from app import db
 
 logger = logging.getLogger(__name__)
 
 URL_REGEX = re.compile(r'https?://[^\s<>"]+|www\.[^\s<>"]+')
-IP_REGEX = re.compile(r'\b(?:\d{1,3}\.){3}\d{1,3}\b')
-EMAIL_REGEX = re.compile(r'[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+')
+IP_REGEX = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
+EMAIL_REGEX = re.compile(r"[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+")
 
 PHISHING_KEYWORDS = [
-    'wire transfer', 'urgent', 'verify your account', 'password reset',
-    'suspended', 'immediate action required', 'invoice attached', 'gift card',
-    'bank details', 'crypto', 'unauthorized access', 'click here', 'confirm identity',
-    'payroll', 'update payment', 'security alert', 'confidential'
+    "wire transfer",
+    "urgent",
+    "verify your account",
+    "password reset",
+    "suspended",
+    "immediate action required",
+    "invoice attached",
+    "gift card",
+    "bank details",
+    "crypto",
+    "unauthorized access",
+    "click here",
+    "confirm identity",
+    "payroll",
+    "update payment",
+    "security alert",
+    "confidential",
 ]
 
 
 def heuristic_phishing_analysis(text: str):
     """Fallback local security heuristic engine for zero-egress offline analysis."""
     text_lower = text.lower()
-    
+
     extracted_urls = list(set(URL_REGEX.findall(text)))
     extracted_ips = list(set(IP_REGEX.findall(text)))
     extracted_emails = list(set(EMAIL_REGEX.findall(text)))
-    
+
     extracted_iocs = []
     for u in extracted_urls:
         extracted_iocs.append({"indicator": u, "type": "URL"})
@@ -39,9 +49,16 @@ def heuristic_phishing_analysis(text: str):
 
     # Evaluate risk triggers
     matched_keywords = [kw for kw in PHISHING_KEYWORDS if kw in text_lower]
-    has_urgency = any(w in text_lower for w in ['urgent', 'immediate', 'suspended', '24 hours'])
-    has_credential_harvesting = any(w in text_lower for w in ['password', 'login', 'verify account', 'credentials'])
-    has_financial = any(w in text_lower for w in ['wire transfer', 'invoice', 'payment', 'bank', 'payroll'])
+    has_urgency = any(
+        w in text_lower for w in ["urgent", "immediate", "suspended", "24 hours"]
+    )
+    has_credential_harvesting = any(
+        w in text_lower for w in ["password", "login", "verify account", "credentials"]
+    )
+    has_financial = any(
+        w in text_lower
+        for w in ["wire transfer", "invoice", "payment", "bank", "payroll"]
+    )
 
     score = 15
     score += len(matched_keywords) * 12
@@ -63,7 +80,7 @@ def heuristic_phishing_analysis(text: str):
     elif score >= 40:
         threat_level = "Suspicious"
     else:
-        threat_level = "Safe"
+        threat_level = "Unknown"
 
     reasons = []
     if matched_keywords:
@@ -76,19 +93,23 @@ def heuristic_phishing_analysis(text: str):
         reasons.append("Monetary/wire transfer coercion signals identified")
 
     if not reasons:
-        summary = "No anomalous spear-phishing or credential solicitation indicators found."
+        summary = (
+            "No anomalous spear-phishing or credential solicitation indicators found."
+        )
     else:
-        summary = f"Identified {threat_level.lower()} indicators: " + "; ".join(reasons) + "."
+        summary = (
+            f"Identified {threat_level.lower()} indicators: " + "; ".join(reasons) + "."
+        )
 
     return {
         "threat_level": threat_level,
-        "confidence": score,
+        "heuristic_points": score,
         "analysis_summary": summary,
-        "extracted_iocs": extracted_iocs
+        "extracted_iocs": extracted_iocs,
     }
 
 
-@bp.route('/ai/analyze-phishing', methods=['POST'])
+@bp.route("/ai/analyze-phishing", methods=["POST"])
 @jwt_required()
 def analyze_phishing():
     """
@@ -96,7 +117,7 @@ def analyze_phishing():
     credential harvesting, and malicious payload distribution.
     """
     data = request.get_json() or {}
-    email_text = data.get('email_text', '').strip()
+    email_text = data.get("email_text", "").strip()
 
     if not email_text:
         return jsonify({"message": "email_text is required"}), 400

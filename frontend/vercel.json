@@ -1,54 +1,11 @@
 {
-  "headers": [
-    {
-      "source": "/sitemap.xml",
-      "headers": [
-        {
-          "key": "Content-Type",
-          "value": "application/xml; charset=utf-8"
-        }
-      ]
-    },
-    {
-      "source": "/robots.txt",
-      "headers": [
-        {
-          "key": "Content-Type",
-          "value": "text/plain; charset=utf-8"
-        }
-      ]
-    },
-    {
-      "source": "/manifest.webmanifest",
-      "headers": [
-        {
-          "key": "Content-Type",
-          "value": "application/manifest+json; charset=utf-8"
-        }
-      ]
-    },
-    {
-      "source": "/sw.js",
-      "headers": [
-        {
-          "key": "Content-Type",
-          "value": "application/javascript; charset=utf-8"
-        },
-        {
-          "key": "Service-Worker-Allowed",
-          "value": "/"
-        }
-      ]
-    }
-  ],
+  "headers": [{"source":"/(.*)","headers":[
+    {"key":"Content-Security-Policy","value":"default-src 'self'; object-src 'none'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"},
+    {"key":"Referrer-Policy","value":"no-referrer"},
+    {"key":"X-Content-Type-Options","value":"nosniff"}
+  ]}],
   "rewrites": [
-    {
-      "source": "/api/:path*",
-      "destination": "https://api.heimdall.bond/api/:path*"
-    },
-    {
-      "source": "/((?!sitemap\\.xml|robots\\.txt|manifest\\.webmanifest|sw\\.js|favicon\\.svg|icons\\.svg|assets/|.*\\.[a-zA-Z0-9]+$).*)",
-      "destination": "/index.html"
-    }
+    {"source":"/api/:path*","destination":"https://api.heimdall.bond/api/:path*"},
+    {"source":"/((?!assets/|.*\\.[a-zA-Z0-9]+$).*)","destination":"/index.html"}
   ]
 }

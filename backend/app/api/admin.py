@@ -107,8 +107,8 @@ def system_health():
             "disk_free": disk_info.free,
             "active_connections": connections
         }), 200
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
+    except OSError:
+        return jsonify({"error": "Metric unavailable"}), 503
 
 
 # ==========================================

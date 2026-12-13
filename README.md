@@ -1,94 +1,58 @@
-<div align="center">
-  <img src="./docs/assets/trace.svg" alt="Animated Shield Trace" />
+# HEIMDALL 2.0
 
-  <h1>🛡️ Heimdall</h1>
-  <p><strong>Decentralized Active Defense & Threat Intelligence Platform</strong></p>
+**Unified Security Operations Platform**
 
-  <p>
-    <a href="https://reactjs.org/"><img src="https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB" alt="React"></a>
-    <a href="https://vitejs.dev/"><img src="https://img.shields.io/badge/Vite-B73BFE?style=for-the-badge&logo=vite&logoColor=FFD62E" alt="Vite"></a>
-    <a href="https://flask.palletsprojects.com/"><img src="https://img.shields.io/badge/Flask-000000?style=for-the-badge&logo=flask&logoColor=white" alt="Flask"></a>
-    <a href="https://redis.io/"><img src="https://img.shields.io/badge/Redis-DC382D?style=for-the-badge&logo=redis&logoColor=white" alt="Redis"></a>
-    <a href="https://www.docker.com/"><img src="https://img.shields.io/badge/Docker-2CA5E0?style=for-the-badge&logo=docker&logoColor=white" alt="Docker"></a>
-    <a href="https://threejs.org/"><img src="https://img.shields.io/badge/WebGL-000000?style=for-the-badge&logo=webgl&logoColor=white" alt="WebGL"></a>
-  </p>
+Detect. Investigate. Respond.
 
-  <p>
-    <i>A next-generation, zero-dependency cybersecurity platform featuring custom static analysis, infinite tarpits, and peer-to-peer threat gossip.</i>
-  </p>
-</div>
+HEIMDALL is an academic SOC project for following a security observation from collection through investigation, an approved dry run and a documented resolution. The engineering problem is continuity of evidence. Disconnected log searches, dashboards and case notes make it difficult to show what led to an alert, what an analyst decided and why a case was closed. Here the event, rule snapshot, alert, case timeline and report share identifiers.
 
-<br />
+![Operations overview after the six synthetic replays](docs/assets/overview.png)
 
-## 🌟 Executive Overview
+## Run the offline demonstration
 
-Heimdall is engineered to move beyond passive logging. It is a fully independent, active-defense SOC platform. By eliminating reliance on third-party APIs (like VirusTotal), Heimdall guarantees data privacy and autonomy. It traps attackers in infinite loops, mathematically scores malware payloads, and seamlessly shares Indicators of Compromise (IoCs) across a global Peer-to-Peer (P2P) decentralized network.
+On this checkout the dependencies and frontend have already been built. From the repository root run the following in PowerShell.
 
----
+```powershell
+.\backend\.venv\Scripts\python.exe .\backend\demo.py
+```
 
-## ⚡ Next-Generation Features
+Choose your own local administrator name and password on first run. Open [Demo Lab](http://127.0.0.1:8080/demo-lab). Leave the terminal open. No internet connection is required for the exercises after setup. Use Ctrl+C to stop. Demo storage is `backend/instance/demo.db`. Never use operational data in this workspace.
 
-### 🕸️ Active Defense (The Infinite Tarpit)
-Attackers scanning your infrastructure are instantly caught in Heimdall's TCP Tarpit. The server accepts their connection and responds at an excruciating **1 byte every 10 seconds**, permanently freezing automated botnets, vulnerability scanners, and crawlers while wasting the attacker's resources.
+For a fresh clone, install Python 3.12, Node 24 and pnpm 11.2.2 and build once.
 
-### 🧠 In-House Static Analysis Engine
-Zero third-party APIs. When a suspicious binary is uploaded, Heimdall mathematically calculates its **Shannon Entropy** to detect packing/encryption, extracts hidden ASCII strings, and runs them against a heuristic scoring matrix to instantly classify the threat level.
+```powershell
+python -m venv backend/.venv
+.\backend\.venv\Scripts\python.exe -m pip install -r backend/requirements.lock
+pnpm --dir frontend install --frozen-lockfile
+pnpm --dir frontend build
+.\backend\.venv\Scripts\python.exe .\backend\demo.py
+```
 
-### 🌐 Peer-to-Peer (P2P) Threat Intelligence Gossip
-Heimdall nodes communicate with each other. If a node in London detects a novel malware hash or attacker IP, it instantly gossips that IoC to nodes in Tokyo and New York, creating a decentralized, community-driven threat feed.
+On Linux use `backend/.venv/bin/python`. Installation needs package access. No paid keys, model, container daemon or external sensors are required for the lab.
 
-### 🗺️ 3D Cyber Warfare Map (WebGL)
-A mesmerizing, interactive 3D globe powered by `react-globe.gl` and `Three.js` visualizes the decentralized P2P network in real-time, mapping incoming attacks and threat data across the planet.
+Start scenario A, inspect the five failures, create an incident and record a finding. Check the evidence, request and approve a simulated response, close the incident and download the PDF. The [demonstration guide](docs/DEMO_GUIDE.md) covers all six scenarios and reset behavior.
 
-### 🍯 Canary Tokens (Honey-Tokens)
-Generate highly-trackable, fake credentials (like fake AWS keys or URLs). If an attacker finds the credential and attempts to use it, Heimdall instantly flags their IP and logs a Critical threat.
+![Isolated Demo Lab](docs/assets/lab.png)
 
-### 🔑 Enterprise API Key Management & Discord Alerts
-Provides secure, rate-limited, and cryptographically hashed API Keys for external developers to consume your threat intelligence. Heimdall also pushes rich real-time Webhook alerts to **Discord / Slack** when Critical threats are detected.
+## What is implemented
 
----
+- Authenticated, source-specific collection and bounded imports for JSON, JSONL and CSV. The explorer supports URL filters, saved browser views, sortable paged results and redacted details.
+- Versioned structured rules, entity grouping, time windows, duplicate suppression and alert evidence. Local IOC matches cite the contributing source. Technique mappings use an offline Enterprise ATT&CK 17.1 extract.
+- Analyst triage, escalation, findings, merging, attachment hashes, timelines, investigation checklists, stage transitions and justified reopening.
+- A foreground Windows-oriented collector, canary integration, Cowrie connection importer, static email inspection and asset-specific exposure tracking.
+- Invitation and reset codes, optional TOTP, revocable sessions, six operational roles, isolated support tickets, notifications and audit records.
+- Explicit approval and simulation history. Reports download as JSON, CSV or PDF. Optional local model ranking only reorders predefined review steps.
 
-## 🚀 Quick Start (Enterprise Docker Deployment)
+[Alert drawer](docs/assets/alert.png) · [Incident workspace](docs/assets/incident.png)
 
-Heimdall is fully containerized for production environments. The entire stack (React, Nginx, Flask, Gunicorn, PostgreSQL, Redis, Kafka, and Cowrie) is orchestrated via Docker Compose.
+## Architecture and verification
 
-### Prerequisites
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (Ensure the Docker daemon is running)
+The React 19 and TypeScript client uses Vite, React Router, TanStack Query, Lucide, bundled fonts and semantic CSS tokens. A Flask factory serves SQLAlchemy, Alembic and authenticated SSE. SQLite runs the local demo. Compose targets PostgreSQL with JSONB, Redis, Celery, Nginx and Gunicorn. [Architecture and diagrams](docs/ARCHITECTURE.md) · [API reference](docs/API_REFERENCE.md) · [OpenAPI](docs/openapi.json).
 
-### Spin Up the Stack
+The [evaluation](docs/EVALUATION.md) includes actual test commands, machine configuration, synthetic detection cases and a 100,000-event throughput run. The [deployment guide](docs/DEPLOYMENT.md) covers separate development and operational configurations, backups and restore. [Security controls](docs/SECURITY.md) · [Threat model](docs/THREAT_MODEL.md) · [Endpoint setup](agent/README.md).
 
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/Vinit080/Heimdall.git
-   cd Heimdall
-   ```
+## Scope and next work
 
-2. Build and launch the containers in detached mode:
-   ```bash
-   docker-compose up --build -d
-   ```
+This branch is suitable for a controlled demonstration. Real containment, dynamic execution and automatic external submissions are disabled. The local detector depends on correct upstream classifications. It does not prove compromise or real-world detection accuracy. Broader provider integrations, richer software inventory, stream handling for late events, production-scale searches, full history backfill and hosted validation remain open.
 
-3. Access the SOC Dashboard:
-   - **Frontend UI**: `http://localhost`
-   - **Backend API**: `http://localhost:5000/api`
-   - **Tarpit Trap**: `http://localhost:8080` (Warning: Testing this will freeze your terminal!)
-
----
-
-## 🏗️ Architecture
-
-Heimdall utilizes a highly scalable **Decentralized Microservice** pattern.
-
-*   **Frontend**: React 18, Vite, TailwindCSS, `shadcn/ui`, `react-globe.gl`, `React Flow`.
-*   **Backend**: Python, Flask (Blueprints), SQLAlchemy, Gunicorn.
-*   **Database**: PostgreSQL 15 (Live Threat Feed & API Keys).
-*   **Async Layer**: Celery Distributed Task Queue backed by a Redis Message Broker.
-*   **Event Bus**: Apache Kafka for massive event streaming.
-*   **Deployment**: Multi-stage Docker builds.
-
----
-
-<div align="center">
-  <p>Engineered for the modern SOC.</p>
-  <img src="./docs/assets/trace.svg" alt="Bottom Cyber Trace" width="400" />
-</div>
+See [delivery status](docs/IMPLEMENTATION_STATUS.md), [baseline audit](docs/AUDIT_REPORT.md), [module decisions](docs/FEATURE_INVENTORY.md), [phase plan](docs/RESTRUCTURE_PLAN.md) and [viva preparation](docs/VIVA_PREPARATION.md). This branch has no automatic production release step.

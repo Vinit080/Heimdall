@@ -4,3 +4,8 @@ __pycache__/
 .pytest_cache/
 *.db
 .env
+
+.venv/
+instance/
+*.db-*
+.env.*

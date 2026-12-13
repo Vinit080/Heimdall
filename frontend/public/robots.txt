@@ -1,19 +1,2 @@
-# Heimdall Enterprise Threat Defense Platform
-# https://www.heimdall.bond
-
 User-agent: *
-Allow: /
-Allow: /support
-Allow: /login
-Allow: /register
-Allow: /dashboard
-Allow: /hunting
-Allow: /cases
-Allow: /intelligence/
-Disallow: /settings/admin
-Disallow: /settings/api-keys
-Disallow: /api/
-
-# XML Sitemap Directives
-Sitemap: https://www.heimdall.bond/sitemap.xml
-Sitemap: https://support.heimdall.bond/sitemap.xml
+Disallow: /

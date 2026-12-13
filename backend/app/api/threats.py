@@ -1,12 +1,8 @@
 from flask import request, jsonify
-from flask_jwt_extended import jwt_required, get_jwt_identity
-from datetime import datetime, timezone
+from flask_jwt_extended import jwt_required
 from app.api import bp
 from app.models.ioc import IoC
 from app.models.threat_event import ThreatEvent
-from app.models.canary_token import CanaryToken
-from app.models.agent import Agent
-from app.models.audit import AuditLog
 from app import db
 
 
@@ -132,7 +128,7 @@ def threat_hunt():
     for r in results:
         out.append({
             "timestamp": r.timestamp.isoformat() if r.timestamp else "",
-            "ip": r.source_ip or "0.0.0.0",  # nosec B104
+            "ip": r.source_ip,
             "port": r.destination_port or 0,
             "raw": (
                 f"severity={r.severity or 'Medium'} type=\"{r.threat_type or 'General'}\" "

@@ -1,27 +1,12 @@
-# Stage 1: Build the React application
-FROM node:22-alpine AS build
-
-WORKDIR /app
-
-# Install pnpm matching lockfile version
-RUN corepack enable && corepack prepare pnpm@11.2.2 --activate
-
-# Copy package files and install dependencies
-COPY package.json pnpm-lock.yaml ./
-RUN pnpm install
-
-# Copy source code and build
+FROM node:24-alpine AS builder
+WORKDIR /build
+RUN npm install --global pnpm@11.2.2
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN pnpm install --frozen-lockfile
 COPY . .
-RUN pnpm run build
-
-# Stage 2: Serve the application with Nginx
-FROM nginx:alpine
-
-# Copy custom Nginx configuration
+RUN pnpm build
+FROM nginxinc/nginx-unprivileged:stable-alpine
+COPY --from=builder /build/dist /usr/share/nginx/html
 COPY nginx.conf /etc/nginx/conf.d/default.conf
-
-# Copy compiled frontend from the build stage
-COPY --from=build /app/dist /usr/share/nginx/html
-
-EXPOSE 80
-CMD ["nginx", "-g", "daemon off;"]
+USER 101
+EXPOSE 8080

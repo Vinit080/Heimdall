@@ -26,3 +26,17 @@ Paths grouped by responsibility. Decisions describe migration intent. The origin
 |frontend public metadata, service worker, Vite, nginx, manifests|IMPROVE|Same-origin offline assets, no sensitive caches|
 |Dockerfiles, compose, CI, dependabot, README, tests|IMPROVE|Reproducible build and regression gates|
 |infra, render.yaml, vercel.json, keep_alive workflow, agent spec|DEFER|No cloud changes without review|
+
+
+## Final disposition after the phase checkpoints
+
+The table records initial decisions. These items changed during implementation.
+
+|Path or module|Decision|Result|
+|---|---|---|
+|backend/app/celery_worker.py, backend/app/tasks|IMPROVE|Optional endpoint freshness check with a scheduled task. The broker still needs integration testing.|
+|backend/run_consumer.py, Kafka, .github/workflows/keep_alive.yml|REMOVE|Retired unused consumer and periodic public requests. Ingest through authenticated HTTP or a file import.|
+|backend/app/api/ai.py, edr.py, cases.py, threats.py|KEEP|Restricted compatibility routes. New analyst workflows use backend/app/soc and /api/v1.|
+|backend/app/sockets/edr.py|REMOVE|The new collector sends outbound observations. No endpoint command socket remains.|
+|infra, render.yaml, frontend/vercel.json|IMPROVE|Updated templates only. No remote infrastructure changes.|
+|agent/heimdall_agent.spec|DEFER|Use the Python source. Previously built binaries do not include this implementation.|

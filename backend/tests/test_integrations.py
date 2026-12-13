@@ -9,7 +9,7 @@ def test_mail_integration_encryption(app):
             user_id=1,
             imap_server="imap.example.com",
             imap_user="analyst@example.com",
-            imap_password="SuperSecretPassword123!"
+            imap_password="SuperSecretPassword123!",
         )
         db.session.add(integration)
         db.session.commit()
@@ -17,9 +17,7 @@ def test_mail_integration_encryption(app):
         # Password in database should not be plaintext
         assert integration.imap_password != "SuperSecretPassword123!"
         # Fernet decrypt verification
-        decrypted = get_fernet().decrypt(
-            integration.imap_password.encode()
-        ).decode()
+        decrypted = get_fernet().decrypt(integration.imap_password.encode()).decode()
         assert decrypted == "SuperSecretPassword123!"
         # Model decrypted_password property verification
         assert integration.decrypted_password == "SuperSecretPassword123!"
@@ -31,7 +29,7 @@ def test_mail_integration_rejects_plaintext(app):
             user_id=1,
             imap_server="imap.legacy.com",
             imap_user="legacy@example.com",
-            imap_password="PlainPassword"
+            imap_password="PlainPassword",
         )
         # Overwrite with legacy unencrypted password
         integration.imap_password = "PlainPassword"
@@ -43,6 +41,7 @@ def test_mail_integration_rejects_plaintext(app):
 
 def test_security_config_encryption(app):
     from app.models.integration import SecurityConfig
+
     with app.app_context():
         sec = SecurityConfig(user_id=1, provider="intel")
         sec.set_config({"engine_key": "VAULT-KEY-123", "mesh_token": "TOKEN-456"})
@@ -57,26 +56,28 @@ def test_security_config_encryption(app):
 
 def test_ai_phishing_analysis_heuristics(client):
     # Register & login
-    provision(client, json={
-        'username': 'aiuser',
-        'email': 'ai@heimdall.local',
-        'password': 'Password123!'
-    })
-    login_res = client.post('/api/auth/login', json={
-        'username': 'aiuser',
-        'password': 'Password123!'
-    })
-    token = login_res.get_json()['access_token']
-
-    res = client.post('/api/ai/analyze-phishing', 
-        headers={'Authorization': f'Bearer {token}'},
+    provision(
+        client,
         json={
-            'email_text': 'URGENT: Your account has been suspended! Click http://evil-login.com/reset to enter your password and avoid wire transfer freeze.'
-        }
+            "username": "aiuser",
+            "email": "ai@heimdall.local",
+            "password": "Password123!",
+        },
+    )
+    login_res = client.post(
+        "/api/auth/login", json={"username": "aiuser", "password": "Password123!"}
+    )
+    token = login_res.get_json()["access_token"]
+
+    res = client.post(
+        "/api/ai/analyze-phishing",
+        headers={"Authorization": f"Bearer {token}"},
+        json={
+            "email_text": "URGENT: Your account has been suspended! Click http://evil-login.com/reset to enter your password and avoid wire transfer freeze."
+        },
     )
     assert res.status_code == 200
     data = res.get_json()
-    assert data['threat_level'] in ('Suspicious', 'Malicious')
-    assert data['confidence'] >= 50
-    assert len(data['extracted_iocs']) > 0
-
+    assert data["threat_level"] in ("Suspicious", "Malicious")
+    assert data["heuristic_points"] >= 50
+    assert len(data["extracted_iocs"]) > 0

@@ -71,30 +71,7 @@ resource "aws_instance" "heimdall_server" {
 
   vpc_security_group_ids = [aws_security_group.heimdall_sg.id]
 
-  # User Data Script to Auto-Install Docker and Deploy Heimdall
-  user_data = <<-EOF
-              #!/bin/bash
-              apt-get update -y
-              apt-get install -y docker.io docker-compose git
-              systemctl enable docker
-              systemctl start docker
-
-              # Clone the repository
-              git clone https://github.com/Vinit080/Heimdall.git /opt/Heimdall
-              cd /opt/Heimdall
-
-              # Create production .env file
-              cat <<EOT >> backend/.env
-              FLASK_ENV=production
-              SECRET_KEY=$(openssl rand -hex 32)
-              JWT_SECRET_KEY=$(openssl rand -hex 32)
-              OPENAI_API_KEY=${var.openai_api_key}
-              EOT
-
-              # Spin up the stack
-              docker-compose up --build -d
-              EOF
-
+  # Deployment is intentionally separate from host provisioning.
   tags = {
     Name = "Heimdall-Production-Server"
   }

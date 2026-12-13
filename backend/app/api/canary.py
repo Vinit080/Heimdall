@@ -8,7 +8,7 @@ from app.models.canary_token import CanaryToken
 from app.models.threat_event import ThreatEvent
 
 
-@bp.route('/canary/tokens', methods=['GET'])
+@bp.route("/canary/tokens", methods=["GET"])
 @jwt_required()
 def list_canary_tokens():
     """Returns all configured Honey-Tokens."""
@@ -16,40 +16,39 @@ def list_canary_tokens():
     return jsonify([t.to_dict() for t in tokens]), 200
 
 
-@bp.route('/canary/generate', methods=['POST'])
+@bp.route("/canary/generate", methods=["POST"])
 @jwt_required()
 def generate_canary():
     """Generates and persists a tracking Honey-Token (Canary Decoy)."""
     data = request.get_json() or {}
-    name = data.get('name', 'Unlabeled Trap')
-    memo = data.get('memo', 'Deception token')
-    token_type = data.get('token_type', 'HTTP Decoy URL')
+    name = data.get("name", "Unlabeled Trap")
+    memo = data.get("memo", "Deception token")
+    token_type = data.get("token_type", "HTTP Decoy URL")
 
     token_id = uuid.uuid4().hex
     canary_url = f"{request.host_url}api/canary/auth/{token_id}"
 
     new_token = CanaryToken(
-        token_id=token_id,
-        name=name,
-        memo=memo,
-        token_type=token_type
+        token_id=token_id, name=name, memo=memo, token_type=token_type
     )
     db.session.add(new_token)
     db.session.commit()
 
-    return jsonify({
-        "message": "Honey-Token deployed successfully",
-        "token": new_token.to_dict(),
-        "bait_url": canary_url,
-        "instructions": (
-            "Place this URL or token in bait locations (e.g., '.env', "
-            "config files, decoy git repos, or internal spreadsheets). "
-            "Any access triggers an instant Critical alarm."
-        )
-    }), 201
+    return jsonify(
+        {
+            "message": "Honey-Token deployed successfully",
+            "token": new_token.to_dict(),
+            "bait_url": canary_url,
+            "instructions": (
+                "Place this URL or token in bait locations (e.g., '.env', "
+                "config files, decoy git repos, or internal spreadsheets). "
+                "Any access triggers an instant Critical alarm."
+            ),
+        }
+    ), 201
 
 
-@bp.route('/canary/tokens/<token_id>', methods=['DELETE'])
+@bp.route("/canary/tokens/<token_id>", methods=["DELETE"])
 @jwt_required()
 def delete_canary(token_id):
     """Deletes/revokes an active Honey-Token."""
@@ -62,7 +61,7 @@ def delete_canary(token_id):
     return jsonify({"message": "Canary token revoked successfully"}), 200
 
 
-@bp.route('/canary/auth/<token_id>', methods=['GET', 'POST'])
+@bp.route("/canary/auth/<token_id>", methods=["GET", "POST"])
 def trigger_canary(token_id):
     """
     Decoy endpoint. When an attacker accesses this fake URL,
@@ -90,12 +89,25 @@ def trigger_canary(token_id):
         protocol="HTTP/HTTPS",
         threat_type="Honey-Token Triggered",
         severity="Critical",
-        source=f"Canary Engine: {token.name}"
+        source=f"Canary Engine: {token.name[:32]}",
     )
-    from app.soc.telemetry import internal_source,local_batch,commit
-    local_batch(internal_source("canary","deception"),[dict(action="deception.touch",host=token.name[:160],
-        src=attacker_ip,event_id=uuid.uuid4().hex,severity="High")])
+    from app.soc.telemetry import internal_source, commit
+    from app.soc.engine import process
+
+    process(
+        internal_source("canary", "deception"),
+        [
+            dict(
+                action="deception.touch",
+                host=token.name[:160],
+                src=attacker_ip,
+                event_id=uuid.uuid4().hex,
+                severity="High",
+            )
+        ],
+        "live",
+    )
     db.session.add(new_threat)
     commit("events")
 
-    return jsonify({"message":"Invalid credentials"}),401
+    return jsonify({"message": "Invalid credentials"}), 401
